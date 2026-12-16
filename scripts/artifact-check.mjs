@@ -11,7 +11,7 @@ import path from 'node:path';
 const out = path.resolve(process.argv[2] ?? 'dist-single');
 fs.mkdirSync(path.join(out, 'assets/characters'), { recursive: true });
 execSync(`node scripts/single-file.mjs ${path.join(out, 'rapbrawl.html')} --split`, { stdio: 'inherit' }); // page + rapbrawl.js (D41)
-const ids = ['jazeek', 'bonez', 'manuellsen', 'lacazette', 'jazeektoon']; // modelle-3 fighters (D43) + the modelle-4 Jazeek pair (S16)
+const ids = ['jazeek', 'bonez', 'manuellsen', 'lacazette', 'jazeektoon', 'karat']; // modelle-3 fighters (D43) + the Jazeek pair (S16/S18) + 18 Karat (S19)
 for (const id of ids)
   for (const v of ['', '.m', '.h']) // full model + the phones' copy (S12) + the phones' HOCH copy where there is one (S17)
     if (fs.existsSync(`public/assets/characters/${id}${v}.glb`))

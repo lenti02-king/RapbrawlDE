@@ -11,7 +11,7 @@ export const OUTLINE = { value: 0.0019 };
  *  normal, metal/roughness) lit by the arena's lights and reflections, soft shading, no ink - how the models look in
  *  their viewers; 'toon' = the D43 cel look (3-band ramp + black ink hull). Per fighter: only the modelle-4 Jazeek pair
  *  is PBR for now - the PO is remaking the other fighters, they stay exactly as they are (PO, S17). */
-export const PBR_FIGHTERS = new Set(['jazeek', 'jazeektoon']);
+export const PBR_FIGHTERS = new Set(['jazeek', 'jazeektoon', 'karat']); // S19: 18 Karat realistic too (PO)
 /** `?look=toon|pbr` forces one look on every fighter (comparisons). */
 const LOOK_OVERRIDE: 'pbr' | 'toon' | null = (() => {
   if (typeof location === 'undefined') return null;

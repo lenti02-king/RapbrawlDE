@@ -8,6 +8,7 @@ import { BRICK_ANIMS } from './anims/brick';
 import type { AnimSet } from './anims/types';
 import { VOLT_ANIMS } from './anims/volt';
 import { JAZEEK_ANIMS } from './anims/jazeek';
+import { KARAT_ANIMS } from './anims/karat';
 import { BONEZ_ANIMS } from './anims/bonez';
 import { withReach } from './anims/reach';
 import { BON_MOVES, JAZ_MOVES, LACA_MOVES, MANU_MOVES } from './anims/roster11';
@@ -33,6 +34,8 @@ export const ANIM_SETS: Record<string, AnimSet> = {
   lacazette: withReach({ ...JAZEEK_ANIMS, id: 'lacazette', moves: { ...JAZEEK_ANIMS.moves, ...LACA_MOVES } }, 'lacazette'),
   // S16: Jazeek Cartoon = Jazeek's clips, fitted to its own model's reach
   jazeektoon: withReach({ ...JAZEEK_ANIMS, id: 'jazeektoon', moves: { ...JAZEEK_ANIMS.moves, ...JAZ_MOVES } }, 'jazeektoon'),
+  // S19: 18 Karat = Jazeek's athletic set with motion-captured kicks (anims/karat.ts)
+  karat: withReach(KARAT_ANIMS, 'karat'),
 };
 
 const DEG = Math.PI / 180;

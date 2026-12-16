@@ -74,6 +74,7 @@ const STYLE: Record<string, { nod: number; breath: number; sway: number; look: n
   bonez: { nod: 0, breath: 1, sway: 1.5, look: 1.2 },
   manuellsen: { nod: 0, breath: 1.8, sway: 0.6, look: 0.6 },
   lacazette: { nod: 0, breath: 0.7, sway: 0.5, look: 0.7 },
+  karat: { nod: 0, breath: 1.2, sway: 1.0, look: 1.0 },
 };
 
 /** Relaxed waiting loop on top of the fighter's stance: breathing, a slow weight shift, small look-arounds. */

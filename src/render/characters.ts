@@ -290,6 +290,8 @@ export const CHARACTER_VISUALS: Record<string, CharacterVisual> = {
   lacazette: { ...JAZEEK_VISUAL, accents: ['#e9e6f2', '#7a5cff'] },
   // S16: the anime / cel-shaded Jazeek (modelle-4) - Jazeek's proportions as fallback, cooler accents
   jazeektoon: { ...JAZEEK_VISUAL, accents: ['#5ee0ff', '#ff4fa3'] },
+  // S19: 18 Karat (Tripo model) - gold and black
+  karat: { ...JAZEEK_VISUAL, accents: ['#ffcf3a', '#1a1a1a'] },
 };
 
 /** Procedural rig, or the imported model (assets/characters/<id>.glb) driven by it when present. Palette 1 = the

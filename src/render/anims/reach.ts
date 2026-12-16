@@ -14,6 +14,9 @@ export const REACH_FIX: Record<string, Record<string, number>> = {
   jazeek: { jaz_5L: 0.03, jaz_5H: 0.3, jaz_HH: 0.41, jaz_HL: 0.09, jaz_LLH: 0.18, jaz_2LH: 0.42, jaz_blunt: 0.08, jaz_counter_fu: 0.15, jaz_mvp_fu: 0.21, jaz_2L: -0.12, jaz_LLL: -0.1, jaz_2H: -0.1 },
   // S18: the modelle-5 Jazeek Cartoon (stylized mobile-game proportions: bigger head, shorter limbs than modelle-4)
   jazeektoon: { jaz_5L: 0.08, jaz_5H: 0.3, jaz_HH: 0.41, jaz_HL: 0.27, jaz_LLH: 0.26, jaz_2LH: 0.42, jaz_blunt: 0.2, jaz_counter_fu: 0.27, jaz_mvp_fu: 0.35, jaz_2L: 0.07, jaz_LLL: 0.15, jaz_2H: 0.11, jaz_jL: 0.13, jaz_jH: 0.14 },
+  // S19: 18 Karat - captured kicks reach further than Jazeek's clips (side/front kick pulled back), the compact
+  // captured uppercut and the authored follow-ups get a lunge
+  karat: { jaz_5H: -0.15, jaz_HL: -0.18, jaz_HH: 0.42, jaz_LLH: 0.15, jaz_counter_fu: 0.22, kar_gold_fu: 0.31 },
   bonez: { bon_5H: 0.17, bon_LLL: 0.14, bon_HH: 0.2, bon_2LH: 0.45, bon_HL: 0.45, bon_2H: 0.45, bon_jH: 0.42, bon_lean: 0.25 },
   manuellsen: { bon_2L: -0.1, bon_5H: 0.11, bon_HH: 0.14, bon_2LH: 0.3, bon_HL: 0.3, bon_2H: 0.3, bon_jH: 0.3 },
   lacazette: { jaz_5H: 0.3, jaz_HH: 0.45, jaz_LLH: 0.2, jaz_2LH: 0.45 },

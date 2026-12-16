@@ -1,0 +1,7 @@
+{
+  "model": "karat.glb",
+  "source": "The product owner's Tripo model of 18 Karat (rigged FBX with a Mixamo skeleton, uploaded in session 19) and its base-colour texture, converted by tools/meshy/fbx2glb.py (own skeleton and skin weights kept, gold/silver metal map derived from the base colour, figure set on the floor). 9.5k triangles: the same mesh serves all tiers; .m.glb has 1K maps, .h.glb = the full copy.",
+  "license": "Depends on the product owner's Tripo plan and terms - verify before release",
+  "likeness": "Depicts a real person at the product owner's request; name/likeness rights must be cleared before release",
+  "triangles": 9531
+}

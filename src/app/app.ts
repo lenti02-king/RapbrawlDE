@@ -1742,7 +1742,7 @@ export class App {
     const st = all[ROSTER.indexOf(id)] ?? fighterStats(id);
     const p = this.profileData;
     const games = p.byFighter[id]?.m ?? 0;
-    const CLS: Record<string, number> = { jazeek: 2, bonez: 1, manuellsen: 1, lacazette: 3 };
+    const CLS: Record<string, number> = { jazeek: 2, bonez: 1, manuellsen: 1, lacazette: 3, karat: 2 };
     const roster: RosterEntry[] = ROSTER.map((fid) => ({ id: fid, name: getFighter(fid).name.toUpperCase(), img: portrait(fid, 'card'), cls: CLS[fid] ?? CLS[baseOf(fid)] ?? 1, fav: this.favorite === fid }));
     const deck = this.presetDeck(id);
     const el = this.open(

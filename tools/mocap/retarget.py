@@ -76,7 +76,7 @@ def euler_zyx(m):
     return np.degrees(np.stack([x, y, z], -1))
 
 
-def solve(path, t0, t1, pivot=0.76, mirror=False, drift=False):
+def solve(path, t0, t1, pivot=0.76, mirror=False, drift=False, fwd=None):
     """Per-frame reference-rig local Euler angles (dict joint -> (F,3) deg), root x/y (m), joint positions in the
     fighter frame (dict BVH joint -> (F,3) m, hips-relative) and the clip's frame rate."""
     b = BVH(path)
@@ -97,6 +97,12 @@ def solve(path, t0, t1, pivot=0.76, mirror=False, drift=False):
     chest = P[:, ix['Spine1']]
     hands = 0.5 * (P[:, ix['LeftHand']] + P[:, ix['RightHand']])
     g = (hands - chest)[:, [0, 2]].mean(0)
+    if fwd is not None:
+        # S19 kicks: x = the direction the striking end (e.g. 'RightFoot') travels to at time t - the kick's target,
+        # not the guard (a roundhouse or a spin kick ends far from where the hands point)
+        jn_, t_ = fwd
+        fi = int(np.clip(round((t_ - t0) * fps_in), 0, len(P) - 1))
+        g = (P[fi, ix[jn_]] - P[fi, ix['Hips']])[[0, 2]]
     g /= np.linalg.norm(g)
     xc = np.array([g[0], 0, g[1]])
     yc = np.array([0.0, 1, 0])
