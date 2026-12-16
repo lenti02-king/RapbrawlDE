@@ -6,6 +6,11 @@ import type { AnimSet } from './types';
 import { strikeClip } from './mocap/apply';
 import { JAZ_IDLE } from './mocap/jaz_idle';
 import { JAZ_JAB } from './mocap/jaz_jab';
+import { JAZ_AERIALKICK } from './mocap/jaz_aerialkick';
+import { JAZ_FLIPKICK } from './mocap/jaz_flipkick';
+import { JAZ_FRONTKICK } from './mocap/jaz_frontkick';
+import { JAZ_HOOK } from './mocap/jaz_hook';
+import { JAZ_UPPERCUT } from './mocap/jaz_uppercut';
 
 export const JAZEEK_STANCE: PoseDef = {
   y: -0.03,
@@ -132,90 +137,13 @@ const normals: Record<string, Clip> = {
   // jab, startup 5 / active 2 / total 14: a captured boxer's jab (CMU 14_01, tools/mocap/strike.py) time-warped onto
   // the frame data - lead fist on the hitbox by aim, hip turn, shoulder roll, step-in and snap-back from the recording
   jaz_5L: strikeClip(S, JAZ_JAB),
-  // backhand, startup 9 / active 3 / total 27: coils away (near shoulder forward), then unwinds through the target
-  jaz_5H: strike(
-    {
-      startup: 9,
-      active: 3,
-      total: 27,
-      windAt: 6,
-      wind: {
-        x: -0.04,
-        y: -0.03,
-        s: { sq: 0.08 },
-        j: { hips: [0, -2, 0], spine: [0, 8, -2], chest: [0, 30, -4], neck: [0, -14, 2], head: [0, -10, 4], shL: [34, 0, 24], elL: [0, 0, 132], haL: [0, 0, 20], shR: [-20, 0, 30], elR: [0, 0, 124] },
-      },
-      hit: {
-        x: 0.08,
-        s: { aL: 0.1, sq: -0.04 },
-        aim: { shL: [1, 0.34, 0.3], elL: [1, 0.3, 0.36], face: 0.7 },
-        j: { hips: [0, -40, 0], spine: [0, -18, -10], chest: [0, -44, -8], haL: [0, 0, -24], shR: [-22, 0, 42], elR: [0, 0, 124], thL: [6, 20, 34], knL: [0, 0, -40], thR: [-8, 18, -28], knR: [0, 0, -8], ftR: [0, 0, 30] },
-      },
-      hold: {
-        x: 0.09,
-        s: { aL: 0.1 },
-        aim: { shL: [1, 0.3, 0.18], elL: [1, 0.28, 0.18], face: 0.7 },
-        j: { hips: [0, -44, 0], spine: [0, -20, -10], chest: [0, -50, -8], haL: [0, 0, -26], shR: [-22, 0, 42], elR: [0, 0, 124], thL: [6, 20, 34], knL: [0, 0, -40], thR: [-8, 18, -28], knR: [0, 0, -8], ftR: [0, 0, 30] },
-      },
-      follow: { x: 0.07, s: { aL: 0.06 }, aim: { shL: [0.6, 0.15, -0.6], elL: [0.4, 0.15, -0.9], face: 0.5 }, j: { hips: [0, -50, 0], spine: [0, -22, -8], chest: [0, -62, -6], haL: [0, 0, -30], shR: [-22, 0, 40], elR: [0, 0, 124] } },
-      settle: { y: -0.05, s: { sq: 0.05 }, j: { chest: [0, -20, -4] } },
-    },
-    S,
-  ),
-  // L·L·L finisher "Drehkick", startup 8 / active 3 / total 29: full turn toward the camera, the near leg whips through
-  jaz_LLL: new Clip(
-    [
-      { f: 1, p: {} },
-      { f: 3, p: { y: -0.02, s: { sq: 0.05 }, j: { hips: [0, -50, 0], spine: [0, -20, 0], chest: [0, -26, 2], shL: [30, 0, 56], elL: [0, 0, 96] } }, e: 'out' },
-      {
-        f: 6,
-        p: { yaw: -190, y: -0.02, s: { sq: 0.04 }, j: { hips: [0, -20, 0], spine: [0, -10, 4], chest: [0, -10, 6], thR: [-6, 10, 60], knR: [0, 0, -112], thL: [6, 20, 10], knL: [0, 0, -24], shL: [40, 0, 40], elL: [0, 0, 90], shR: [-40, 0, 30], elR: [0, 0, 90] } },
-        e: 'inOut',
-      },
-      {
-        f: 8,
-        p: compose(kickHigh, { yaw: -350, x: 0.34, s: { lR: 0.15, sq: -0.04 }, j: { hips: [0, 50, 14], chest: [0, 20, 10] }, aim: { thR: [1, 0.5, 0.15], knR: [1, 0.48, 0.15], face: 0.5 } }),
-        e: 'snap',
-      },
-      { f: 10, p: compose(kickHigh, { yaw: -362, x: 0.35, s: { lR: 0.15 }, j: { hips: [0, 54, 14], chest: [0, 22, 10] }, aim: { thR: [1, 0.54, 0.1], knR: [1, 0.52, 0.1], face: 0.5 } }), e: 'out' },
-      { f: 14, p: compose(kickHigh, { yaw: -380, x: 0.14, s: { lR: 0.08 }, j: { hips: [0, 60, 10], chest: [0, 26, 8], knR: [0, 0, -60] }, aim: { thR: [0.8, 0.3, -0.5] } }), e: 'out' },
-      { f: 21, p: { yaw: -366, y: -0.06, s: { sq: 0.08 }, j: { thR: [-8, 18, -4], knR: [0, 0, -40], thL: [6, 20, 30], knL: [0, 0, -44] } }, e: 'inOut' },
-      { f: 29, p: { yaw: -360 }, e: 'inOut' },
-    ],
-    S,
-  ),
-  // H·H finisher "Encore-Haken", startup 7 / active 3 / total 31: drops low, explodes upward with the rear fist
-  jaz_HH: strike(
-    {
-      startup: 7,
-      active: 3,
-      total: 31,
-      windAt: 4,
-      wind: {
-        x: 0.02,
-        y: -0.12,
-        s: { sq: 0.14 },
-        j: { hips: [0, -10, 0], spine: [0, -8, -22], chest: [0, -26, -16], neck: [0, 10, 8], head: [0, 6, 10], shR: [-22, 0, -14], elR: [0, 0, 128], shL: [24, 0, 44], elL: [0, 0, 118], thL: [6, 20, 44], knL: [0, 0, -66], thR: [-8, 18, -10], knR: [0, 0, -46] },
-      },
-      hit: {
-        y: 0.06,
-        x: 0.08,
-        s: { aR: 0.1, sq: -0.16 },
-        aim: { shR: [1, 0.4, 0.0], elR: [0.95, 1, 0.0] },
-        j: { hips: [0, 6, 0], spine: [0, 6, 8], chest: [0, 12, 6], neck: [0, -6, 4], head: [0, -12, 10], haR: [0, 0, -10], shL: [24, 0, 30], elL: [0, 0, 112], thR: [-10, 14, -22], knR: [0, 0, -2], ftR: [0, 0, 30], thL: [6, 20, 30], knL: [0, 0, -20] },
-      },
-      hold: {
-        y: 0.08,
-        x: 0.08,
-        s: { aR: 0.1, sq: -0.18 },
-        aim: { shR: [1, 0.48, 0.0], elR: [0.85, 1, 0.0] },
-        j: { hips: [0, 8, 0], spine: [0, 6, 10], chest: [0, 14, 8], neck: [0, -6, 6], head: [0, -14, 12], haR: [0, 0, -10], shL: [24, 0, 30], elL: [0, 0, 112], thR: [-10, 14, -22], knR: [0, 0, -2], ftR: [0, 0, 30], thL: [6, 20, 30], knL: [0, 0, -20] },
-      },
-      follow: { y: 0.05, x: 0.07, s: { aR: 0.05, sq: -0.06 }, aim: { shR: [0.5, 1, 0.1], elR: [0, 1, 0.1] }, j: { spine: [0, 6, 14], chest: [0, 14, 12], head: [0, -14, 16], shL: [24, 0, 30], elL: [0, 0, 110] } },
-      settle: { y: -0.06, s: { sq: 0.06 } },
-    },
-    S,
-  ),
+  // Rückhand, startup 9 / active 3 / total 27: a boxer's lead hook with a long step-in (CMU 14_03, S20)
+  jaz_5H: strikeClip(S, JAZ_HOOK),
+  // L·L·L finisher "Drehkick", startup 8 / active 3 / total 29: an aerial spin kick, hands to the floor, the rear
+  // leg wheels over the top through the target (CMU 88_04, S20)
+  jaz_LLL: strikeClip(S, JAZ_AERIALKICK),
+  // H·H finisher "Encore-Haken", startup 7 / active 3 / total 31: rear rising hook out of a dip (CMU 17_10, S20)
+  jaz_HH: strikeClip(S, JAZ_UPPERCUT),
   // low kick, startup 6 / active 2 / total 16: chambers from the crouch, snaps the lead leg out along the floor
   jaz_2L: strike(
     {
@@ -304,50 +232,11 @@ const normals: Record<string, Clip> = {
     },
     S,
   ),
-  // 2L then H "Salto-Kick", startup 7 / active 4 / total 34: explodes out of the crouch into a back-flip, the near leg
-  // whips straight up through the opponent, full rotation, lands crouched
-  jaz_2LH: new Clip(
-    [
-      { f: 1, p: r.crouch },
-      { f: 4, p: compose(r.crouch, { y: -0.34, s: { sq: 0.16 }, aim: { shL: [-0.3, -1, 0.1], elL: [-0.1, -1, 0.1], shR: [-0.3, -1, 0.2], elR: [-0.1, -1, 0.2] } }), e: 'out' },
-      {
-        f: 7,
-        p: { y: 0.28, x: 0.1, rot: 50, s: { lR: 0.12, sq: -0.16 }, aim: { thR: [0.55, 1, 0.1], knR: [0.5, 1, 0.1], thL: [-0.3, -1, -0.1], knL: [-1, -0.4, -0.1], shL: [-1, -0.2, -0.3], elL: [-1, -0.4, -0.2], shR: [-1, -0.2, 0.3], elR: [-1, -0.4, 0.2] }, j: { spine: [0, 0, 16], chest: [0, 0, 12] } },
-        e: 'inOut',
-      },
-      {
-        f: 10,
-        p: { y: 0.5, x: 0.06, rot: 120, s: { lR: 0.1, sq: -0.1 }, aim: { thR: [0.2, 1, 0.1], knR: [-0.1, 1, 0.1], thL: [0.4, -0.2, -0.1], knL: [-0.6, -1, -0.1], shL: [-1, 0.2, -0.3], elL: [-0.6, 0.6, -0.2], shR: [-1, 0.2, 0.3], elR: [-0.6, 0.6, 0.2] }, j: { spine: [0, 0, 18], chest: [0, 0, 12] } },
-        e: 'linear',
-      },
-      { f: 15, p: { y: 0.55, x: -0.04, rot: 230, s: { sq: 0.1 }, j: { spine: [0, 0, -30], chest: [0, 0, -20], thR: [-8, 18, 100], knR: [0, 0, -130], thL: [6, 20, 100], knL: [0, 0, -130], shL: [30, 0, 60], elL: [0, 0, 120], shR: [-30, 0, 60], elR: [0, 0, 120] } }, e: 'linear' },
-      { f: 20, p: { y: 0.26, x: -0.12, rot: 330, s: { sq: 0.06 }, j: { spine: [0, 0, -24], chest: [0, 0, -14], thR: [-8, 18, 70], knR: [0, 0, -110], thL: [6, 20, 70], knL: [0, 0, -110], shL: [30, 0, 50], elL: [0, 0, 100], shR: [-30, 0, 50], elR: [0, 0, 100] } }, e: 'linear' },
-      { f: 24, p: compose(r.crouch, { y: -0.36, x: -0.12, rot: 360, s: { sq: 0.2 } }), e: 'out' },
-      { f: 34, p: { rot: 360 }, e: 'inOut' },
-    ],
-    S,
-  ),
-  // H·L launcher "Encore-Kick", startup 8 / active 3 / total 32: dips, then a rising kick that sends them up
-  jaz_HL: strike(
-    {
-      startup: 8,
-      active: 3,
-      total: 32,
-      windAt: 5,
-      wind: { y: -0.1, x: 0.02, s: { sq: 0.12 }, j: { spine: [0, -6, -16], chest: [0, -16, -8], thR: [-8, 18, 20], knR: [0, 0, -100], thL: [6, 20, 40], knL: [0, 0, -60], shL: [30, 0, 30], elL: [0, 0, 110], shR: [-30, 0, 20], elR: [0, 0, 110] } },
-      hit: {
-        y: 0.08,
-        x: 0.12,
-        rot: 12,
-        s: { lR: 0.12, sq: -0.12 },
-        aim: { thR: [1, 0.72, 0.12], knR: [1, 0.68, 0.12], face: 0.6 },
-        j: { spine: [0, 0, 12], chest: [0, 6, 10], head: [0, -10, 12], thL: [6, 20, -6], knL: [0, 0, -10], shL: [40, 0, 50], elL: [0, 0, 70], shR: [-40, 0, -20], elR: [0, 0, 60] },
-      },
-      follow: { y: 0.06, x: 0.1, rot: 8, aim: { thR: [0.2, 1, 0.1], knR: [-0.2, 0.6, 0.1] }, j: { spine: [0, 0, 10], thL: [6, 20, -6], knL: [0, 0, -12] } },
-      settle: { y: -0.06, s: { sq: 0.08 } },
-    },
-    S,
-  ),
+  // 2L then H "Salto-Kick", startup 7 / active 4 / total 34: a standing backflip, the feet sweep up through the
+  // opponent, lands bent over (CMU 87_04, strike.py --face-hips, S20)
+  jaz_2LH: strikeClip(S, JAZ_FLIPKICK),
+  // H·L launcher "Encore-Kick", startup 8 / active 3 / total 32: chambered front snap kick (CMU 86_01, S20)
+  jaz_HL: strikeClip(S, JAZ_FRONTKICK),
   jaz_jL: strike(
     {
       startup: 5,

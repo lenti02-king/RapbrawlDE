@@ -42,9 +42,11 @@ def main():
     ap.add_argument('--pre', type=float, default=0.04, help='capture seconds before the hand leaves the guard (frame 0)')
     ap.add_argument('--mirror', action='store_true')
     ap.add_argument('--limb', choices=['arm', 'leg'], default='arm', help='S19: leg = a kick or knee (aims thigh + shin)')
+    ap.add_argument('--face-hips', action='store_true', help='S20: the fighter frame faces where the pelvis faces at the start (flips)')
     ap.add_argument('--fwd-peak', action='store_true', help='S19: the fighter frame faces where the striking end is at the peak')
     ap.add_argument('--no-y', action='store_true', help='S19: drop the hips\' vertical travel (air moves: the sim owns the jump arc)')
     ap.add_argument('--y-scale', type=float, default=1.0)
+    ap.add_argument('--x-scale', type=float, default=1.0, help='S20: scale the step-in (a kick captured while walking travels ~1 m)')
     ap.add_argument('--settle', action='store_true', help='S19: every joint\'s change also fades back to the stance over the recovery '
                     '(kicks: the actor lands in another stance or leans away; the game wants the guard on the last frame)')
     a = ap.parse_args()
@@ -52,7 +54,7 @@ def main():
     side_ = 'Left' if a.hand == 'L' else 'Right'
     w0 = a.t_start - a.pre
     end_j = side_ + ('Foot' if LEG else 'Hand')
-    E, rx, ry, CP, fps = solve(a.bvh, w0, a.t_end + 0.1, mirror=a.mirror, drift=True, fwd=(end_j, a.t_peak) if a.fwd_peak else None)
+    E, rx, ry, CP, fps = solve(a.bvh, w0, a.t_end + 0.1, mirror=a.mirror, drift=True, fwd='hips0' if a.face_hips else (end_j, a.t_peak) if a.fwd_peak else None)
     last_act = a.startup + a.active - 1
     # game frame -> capture time (piecewise linear)
     fx = [0, a.startup, last_act, a.total]
@@ -89,7 +91,7 @@ def main():
         # step-in kept through the hit, returned over the recovery (the sim owns the real position)
         k = np.clip((f - last_act) / max(1, a.total - last_act), 0, 1)
         back = k * k * (3 - 2 * k)
-        x = (at(rx, t) - x0) * (1 - back)
+        x = (at(rx, t) - x0) * (1 - back) * a.x_scale
         y = 0.0 if a.no_y else (at(ry, t) - y0) * (1 - back) * a.y_scale
         keys.append((f, x, y, d, up, fo))
     nm = aim_up, aim_lo

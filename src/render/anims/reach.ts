@@ -11,9 +11,9 @@ import type { AnimSet } from './types';
 
 export const REACH_FIX: Record<string, Record<string, number>> = {
   // S16: the modelle-4 Jazeek (realistic proportions: longer legs, the kicks overreach)
-  jazeek: { jaz_5L: 0.03, jaz_5H: 0.3, jaz_HH: 0.41, jaz_HL: 0.09, jaz_LLH: 0.18, jaz_2LH: 0.42, jaz_blunt: 0.08, jaz_counter_fu: 0.15, jaz_mvp_fu: 0.21, jaz_2L: -0.12, jaz_LLL: -0.1, jaz_2H: -0.1 },
+  jazeek: { jaz_5L: 0.03, jaz_5H: 0.19, jaz_HH: 0.23, jaz_HL: 0.15, jaz_LLH: 0.18, jaz_2LH: 0.42, jaz_blunt: 0.08, jaz_counter_fu: 0.15, jaz_mvp_fu: 0.21, jaz_2L: -0.12, jaz_LLL: 0.14, jaz_2H: -0.1 },
   // S18: the modelle-5 Jazeek Cartoon (stylized mobile-game proportions: bigger head, shorter limbs than modelle-4)
-  jazeektoon: { jaz_5L: 0.08, jaz_5H: 0.3, jaz_HH: 0.41, jaz_HL: 0.27, jaz_LLH: 0.26, jaz_2LH: 0.42, jaz_blunt: 0.2, jaz_counter_fu: 0.27, jaz_mvp_fu: 0.35, jaz_2L: 0.07, jaz_LLL: 0.15, jaz_2H: 0.11, jaz_jL: 0.13, jaz_jH: 0.14 },
+  jazeektoon: { jaz_5L: 0.08, jaz_5H: 0.3, jaz_HH: 0.41, jaz_HL: 0.31, jaz_LLH: 0.26, jaz_2LH: 0.42, jaz_blunt: 0.2, jaz_counter_fu: 0.27, jaz_mvp_fu: 0.35, jaz_2L: 0.07, jaz_LLL: 0.44, jaz_2H: 0.11, jaz_jL: 0.13, jaz_jH: 0.14 },
   // S19: 18 Karat - captured kicks reach further than Jazeek's clips (side/front kick pulled back), the compact
   // captured uppercut and the authored follow-ups get a lunge
   karat: { jaz_5H: -0.15, jaz_HL: -0.18, jaz_HH: 0.42, jaz_LLH: 0.15, jaz_counter_fu: 0.22, kar_gold_fu: 0.31 },

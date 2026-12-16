@@ -677,3 +677,24 @@ realistisch", and whether the game should take the art of Def Jam: Fight for NY.
   the PO names his abilities; home town not given (shown empty).
 - **Def Jam: Fight for NY look**: a look test (realistic, darker, stronger key light, Bahnhofsviertel at night) was
   shown; see the PO report. The decision on one art direction for all fighters and arenas is the PO's (open).
+
+## D53 — Jazeek's strikes from motion capture; a realistic Jazeek comes from Tripo pose images (2026-12-16)
+The PO asked for "das selbe jetzt für Jazeek" (as 18 Karat: realistic, athletic captured fighting moves) and sent six
+photos; asked which way the model should come, the PO chose: first the pose images, then the PO builds the model in Tripo.
+- **Pose images (PO-side)**: `docs/ASSET_PROMPTS.md` §13 - Nano Banana prompts for front / left / back / right A-pose views
+  (Tripo multiview: front plus up to three of left 90°, back, right) and a frontal face close-up (Tripo faces come out
+  soft; the close-up lets the agent re-project the face texture afterwards), a face sheet cut from the photos
+  (`artifacts/s20/jazeek_face_refs.jpg`, photos not in git), outfit after the game's Jazeek (white ribbed tank top, iced
+  "99" pendant, watch, black joggers, plain white sneakers; no logos), higher face count than 18 Karat (9.5k reads
+  simple up close). The photos suffice (five face angles); no extra internet photos of the person were collected.
+- **Strikes** (model-independent, retargeted onto any Mixamo rig): Rückhand 5H = lead hook with a long step-in (14_03),
+  Encore-Haken H·H = rear rising hook out of a dip (17_10), Drehkick L·L·L = aerial spin kick over the hands (88_04),
+  Encore-Kick H·L = chambered front snap kick (86_01), Salto-Kick 2L·H = a real standing backflip whose feet sweep up
+  through the target (87_04). Different takes from 18 Karat's, so the two read differently; the authored clips they
+  replace are removed. 5H as the lead hand makes H·H a left-right combination.
+- **Tool**: `strike.py --face-hips` faces the fighter frame where the pelvis faces at the start (a backflip's arms swing
+  behind, so the guard average pointed backwards and the flip played forwards); `--x-scale` scales the step-in (a kick
+  captured while walking travelled 1 m). Full rotations survive: the deltas wrap to ±180 but `Clip` re-expresses each
+  key next to the previous one (`alignEuler`). `tools/mocap/sticks.py` draws stick-figure strips to pick takes.
+- Reach fitted for both Jazeek variants (all five ok); chains checked in context (L·L·L, H·H, H·L, 2L·H filmstrips:
+  combos connect, launchers launch, the fighter lands back in the guard).

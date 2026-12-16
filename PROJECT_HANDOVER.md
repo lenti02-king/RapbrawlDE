@@ -1,6 +1,6 @@
 # RAPBRAWL GERMANY – Projektübergabe
 
-Stand: 2026-12-16 (Session 19: 18 Karat neu im Spiel, Abschnitt 10; offen aus Session 18: Jazeek-Cartoon-Feinschliff, Abschnitt 9).
+Stand: 2026-12-16 (Session 20: Jazeeks Schläge und Kicks aus Motion Capture, Posen-Prompts für einen realistischen Jazeek, Abschnitt 11; Session 19: 18 Karat neu im Spiel, Abschnitt 10; offen aus Session 18: Jazeek-Cartoon-Feinschliff, Abschnitt 9).
 Repository: `lenti02-king/RapbrawlDE` · Arbeits-Branch: `claude/modest-sagan-84h64j`.
 
 Diese Datei fasst die bisherigen Gespräche zwischen Product Owner (PO) und Agent zusammen, damit das Projekt lokal
@@ -374,3 +374,29 @@ python3 tools/meshy/texcap.py public/assets/characters/jazeektoon.glb public/ass
   - Neu anlegen: `python3.11 -m venv .cache/py311 && .cache/py311/bin/pip install bpy==4.2.0 numpy scipy pillow`
 - **Playwright 1.56.1 erwartet `chromium_headless_shell-1194`:** Installiert war 1243. Lösung: Verzeichnis `/opt/pw-browsers/chromium_headless_shell-1194/chrome-linux/` mit Symlink `headless_shell` auf das installierte `chrome-headless-shell`.
 - **CMU-BVH-Clips:** `curl https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/master/data/<sss>/<clip>.bvh` nach `.cache/mocap/` (Index: `cmu-mocap-index-text.txt`).
+
+---
+
+## 11. Session 20: Jazeek realistisch vorbereiten, Kampfanimationen
+
+**Auftrag des PO:**
+- „Das selbe jetzt für Jazeek“ (wie 18 Karat: realistisch, athletische Kampfanimationen), dazu sechs Fotos.
+- Auf meine Rückfrage: Erst die Posen-Bilder erstellen, dann baut der PO das 3D-Modell selbst in Tripo.
+
+**Umgesetzt:**
+- **Posen-Prompts [GELIEFERT]:** `docs/ASSET_PROMPTS.md` §13. Fünf Nano-Banana-Prompts (vorne, links, hinten, rechts in A-Pose, dazu Gesicht frontal), Kontrollliste, Tripo-Einstellungen. Gesichtsbogen aus den Fotos: `artifacts/s20/jazeek_face_refs.jpg` (Fotos nicht in Git, `artifacts/s20/photos/`).
+  - Die Fotos reichen (fünf Gesichtswinkel), Internet-Fotos waren nicht nötig.
+- **Kampfanimationen [VERIFIZIERT per Filmstreifen und reach.mjs]:** fünf Angriffe aus CMU Motion Capture, für beide Jazeek-Varianten (D53):
+  - Rückhand (5H): Führhand-Haken mit großem Schritt (14_03).
+  - Encore-Haken (H·H): aufsteigender Haken aus dem Abtauchen (17_10).
+  - Drehkick (L·L·L): Luft-Drehkick über die Hände (88_04).
+  - Encore-Kick (H·L): Frontkick mit angezogenem Knie (86_01).
+  - Salto-Kick (2L·H): echter Rückwärtssalto, die Füße treffen auf dem Weg nach oben (87_04).
+  - 18 Karat bleibt unverändert (eigene Aufnahmen für dieselben Moves).
+- **Werkzeuge:** `strike.py --face-hips` (Blickrichtung aus dem Becken, nötig für Salti), `--x-scale` (Schritt verkürzen), `tools/mocap/sticks.py` (Strichmännchen-Streifen zum Auswählen).
+
+**Offen:**
+- **Realistischer Jazeek [WARTET AUF PO]:** Nano-Banana-Bilder plus Tripo-FBX. Dann: `fbx2glb.py`, Gesichtstextur aus Bild 5 schärfen, einbauen. [UNKLAR] Ersetzt er das jetzige Jazeek-Modell oder wird er eine eigene Variante?
+- **Noch handanimiert:** Breakdance-Sweep, Tiefer Kick, Knie, Luftkick (passende Aufnahmen trafen die Hitboxen nicht).
+- **Art Direction Def Jam [OFFEN]:** unverändert, Entscheidung beim PO.
+

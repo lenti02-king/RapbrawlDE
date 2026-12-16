@@ -62,6 +62,8 @@ CLEAN=1 python3 tools/meshy/grid.py model.glb out front 6000 x0,z0,x1,z1   # pla
 .cache/py311/bin/python tools/meshy/fbx2glb.py -- in.fbx base.jpg out.glb --metal-auto   # S19: rigged FBX (Mixamo skeleton, e.g. Tripo) + base colour -> game GLB (Blender venv: PROJECT_HANDOVER.md §10)
 .cache/py311/bin/python tools/mocap/kicks.py clip.bvh   # kicks/knees in a CMU clip (times for strike.py)
 .cache/py311/bin/python tools/mocap/strike.py clip.bvh R t0 tpeak tend startup active total out.ts NAME --limb leg --fwd-peak --settle   # a captured kick onto a move (S19)
+.cache/py311/bin/python tools/mocap/strike.py ... --face-hips --x-scale 0.5   # flips (frame from the pelvis) / shorter step-in (S20, D53)
+.cache/py311/bin/python tools/mocap/sticks.py out.png clip.bvh:t0:tpeak:t1:RF[:label] ...   # stick-figure strips of BVH takes (pick strikes)
 .cache/mpvenv/bin/python tools/meshy/facemarks.py fm.json photo.png render.png   # MediaPipe landmarks + proportions (venv: pip install mediapipe), D50
 python3 tools/meshy/facewarp.py fm.json render photo1,photo2 warp.json && python3 tools/meshy/facefit.py fm.json render photo1,photo2   # face warp toward the photos / score
 python3 tools/meshy/facesheet.py fm.json out.jpg "photo:FOTO 1,.." "render:BLENDER,shot:SPIEL"   # comparison sheet for the PO
