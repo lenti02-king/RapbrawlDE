@@ -156,3 +156,73 @@ with space at the bottom for a title.
 ## 12. Optional später: Arena-Vorschaubilder
 
 Für die gesperrten Arenen (Dach, U-Bahn, …) jeweils ein 16:9-Bild im gleichen Stil, ohne Kämpfer und ohne Schrift.
+
+---
+
+## 13. Jazeek realistisch (Def-Jam-Stil): Posen-Bilder für Tripo (S20)
+
+Ziel: vier Ansichten in A-Pose (vorne, links, hinten, rechts) für Tripos **Multiview**-Modus plus eine
+Gesichts-Nahaufnahme, aus der ich nach Tripo die Gesichtstextur nachschärfe. **Ausnahme von den Regeln oben:**
+realistisch statt stylized.
+
+**Referenzen hochladen (Nano Banana, alle in denselben Chat):** `artifacts/s20/jazeek_face_refs.jpg` (Gesichtsblatt
+aus deinen Fotos) plus die Originale `p87` (Studio, bestes Gesicht), `p89` (frontal, Körperbau), `p85` (frontal),
+`p86` (Lächeln, Arme). `p88` ist zu klein (222 px), weglassen. Weitere Fotos aus dem Internet sind nicht nötig: das
+Gesicht ist aus fünf Winkeln gut zu sehen, nur ein Ganzkörperfoto fehlt, und das erzeugt Nano Banana.
+
+**Bild 1: vorne (zuerst, erst weiter wenn das Gesicht passt)**
+```
+Use the attached photos as the identity reference. Create a photorealistic full-body character reference image of
+this exact man, as a high-end realistic 3D video game character (modern console fighting game, realistic
+proportions, real skin texture, realistic fabric). Keep his face identical to the photos: long oval face with
+defined cheekbones, almond-shaped dark brown eyes with slightly heavy relaxed lids, thick dark eyebrows, straight
+nose, full lips with a fuller lower lip, short black goatee connected to a thin moustache, clean-shaven cheeks, a
+small dark beauty mark just below his left eye, warm light-brown skin, late twenties. Hair: dense voluminous dark
+tight curls, rounded shape on top and at the sides, a few curls falling onto the forehead, ears partly covered.
+Build: lean athletic boxer physique, broad shoulders, defined arms, about 1.80 m tall.
+Outfit: white ribbed tank top, iced-out silver Cuban link chain with a large iced-out "99" pendant, iced-out silver
+wristwatch on his left wrist, a cursive script tattoo on his left inner forearm, black slim-fit jogger pants, plain
+white sneakers.
+Pose: neutral A-pose, standing straight, facing the camera directly, arms straight and angled about 45 degrees away
+from the body, palms facing the body, fingers relaxed and slightly apart, legs straight and shoulder-width apart,
+feet flat, toes pointing forward. Neutral relaxed expression, mouth closed, eyes looking straight into the camera.
+Camera and light: full body from head to toe with space above the hair and below the feet, straight front
+orthographic view at chest height, no perspective distortion, no tilt. Soft even studio light from the front, no
+harsh shadows, no rim light. Plain light grey seamless background, nothing else in the image. Portrait format 2:3,
+high resolution, sharp details.
+No logos, no brand names, no text except the "99" pendant, no other people, no props, no microphone, no
+sunglasses, no hat, no motion blur, hands and feet fully visible and not cropped.
+```
+
+**Bild 2 bis 4: im selben Chat nacheinander** (dann bleiben Gesicht, Outfit und Licht gleich)
+```
+Now show exactly the same character with the same outfit, the same A-pose, the same scale, framing and lighting,
+seen from his LEFT side: the camera is rotated 90 degrees so his left shoulder and left arm are closest to the
+camera, a clean side profile, orthographic, full body head to toe, same plain light grey background.
+```
+```
+Now the same character, same outfit, same A-pose, same scale, framing and lighting, seen from directly BEHIND: we
+see his back, the back of his curly hair, the chain clasp at the neck, both arms in the A-pose. Orthographic, full
+body head to toe, same plain light grey background.
+```
+```
+Now the same character, same outfit, same A-pose, same scale, framing and lighting, seen from his RIGHT side: the
+camera is rotated 90 degrees so his right shoulder and right arm are closest to the camera, a clean side profile,
+orthographic, full body head to toe, same plain light grey background.
+```
+
+**Bild 5: Gesicht nah (für mich, nicht für Tripo)**
+```
+Now a close-up of the same character's face and hair only, straight front view, same neutral expression, mouth
+closed, eyes open looking into the camera, same soft even studio light, no shadows on the face, plain light grey
+background, square format, very high resolution, sharp skin detail.
+```
+
+**Vor Tripo prüfen:** Gesicht ähnlich? Fünf Finger an jeder Hand, Füße ganz im Bild, keine Logos, alle vier
+Ansichten gleich groß und in derselben Pose. Wenn das Gesicht abweicht: `Make the face match the reference photos
+more closely, keep everything else the same.` Wenn ein Logo auftaucht: `Remove all logos and brand marks.`
+
+**In Tripo:** Multiview (vorne, links, hinten, rechts). Mehr Polygone als bei 18 Karat (der hatte 9.500 Flächen
+und wirkt aus der Nähe einfach): wenn wählbar 30.000 bis 50.000 Flächen, kein „Smart Low Poly“. Textur in höchster
+Stufe mit PBR. Auto-Rig für Menschen (humanoid), Export als FBX wie bei 18 Karat. Mir bitte das FBX, die
+Textur-Bilder und alle fünf Nano-Banana-Bilder schicken.
