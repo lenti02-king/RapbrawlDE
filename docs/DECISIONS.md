@@ -655,3 +655,25 @@ the Jazeek Cartoon slot (`jazeektoon`). Decisions:
   desktop/PO-side options; separate eyeballs and mouth interiors are needed for look-at and open-mouth expressions.
 - Open: the in-game frontal face may read heavy-lidded (camera below eye level?) - check at eye level, soften the eye
   warp if needed; preview not yet republished.
+
+## D52 — 18 Karat joins: a rigged Tripo model, motion-captured kicks, placeholder cards (2026-12-16)
+The PO uploaded a Tripo export of 18 Karat (FBX, 9.5k faces, Mixamo-named 65-bone skeleton with skin weights, base
+colour as a separate image) and asked for him in the game "mit richtig coolen athletischen Kampfanimationen und alles so
+realistisch", and whether the game should take the art of Def Jam: Fight for NY.
+- **Model**: `tools/meshy/fbx2glb.py` keeps the FBX's own skeleton and weights (GlbRig retargets onto any Mixamo-named
+  humanoid), applies the image as base colour and derives a metal/roughness map from it (gold hue or bright grey =
+  polished metal: the mask, chain and watch), marks the armature `rb_fit: height` + `rb_fist` (without it GlbRig fits the
+  cartoon reference rig's hip height and he stood a head too short). 9.5k faces: one mesh for every tier.
+- **Moves**: Jazeek's athletic frame data and hitboxes (no new sim content, no balance risk), animated from CMU motion
+  capture (free incl. commercial; mirror `raw.githubusercontent.com/una-dinosauria/cmu-mocap`): `tools/mocap/kicks.py`
+  finds kicks; `strike.py --limb leg` aims thigh + shin, `--fwd-peak` faces the fighter frame to the kick's target (a
+  roundhouse ends far from the guard direction), `--settle` fades every joint back to the stance over the recovery (the
+  actors land in another stance or lean away). Roundhouse (135_07, L·L·L), side kick (135_11, 5H), front kick (135_04,
+  H·L), aerial flip kick (88_06, 2L·H), uppercut (14_01, H·H). The captured standing knee and forward jump kick missed the
+  flying-knee / downward air-kick boxes - those stay Jazeek's authored clips. Reach fitted (`reach.ts karat`), animprobe
+  run (fast limbs only in the kicks' startups, which the frame data dictates).
+- **Cards**: placeholders built from existing mechanics (Goldsprint = Spotlight-Dash, Konterhaltung = Rhythmus-Konter,
+  signature Goldrausch = the MVP combo as a 3-bar super with flash). No quote, meme or claim about the real person until
+  the PO names his abilities; home town not given (shown empty).
+- **Def Jam: Fight for NY look**: a look test (realistic, darker, stronger key light, Bahnhofsviertel at night) was
+  shown; see the PO report. The decision on one art direction for all fighters and arenas is the PO's (open).

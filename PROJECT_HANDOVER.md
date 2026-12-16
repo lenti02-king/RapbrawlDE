@@ -1,12 +1,12 @@
 # RAPBRAWL GERMANY – Projektübergabe
 
-Stand: 2026-10-09 (Ende Session 18, mitten in der Arbeit am neuen „Jazeek Cartoon“, siehe Abschnitt 9).
+Stand: 2026-12-16 (Session 19: 18 Karat neu im Spiel, Abschnitt 10; offen aus Session 18: Jazeek-Cartoon-Feinschliff, Abschnitt 9).
 Repository: `lenti02-king/RapbrawlDE` · Arbeits-Branch: `claude/modest-sagan-84h64j`.
 
 Diese Datei fasst die bisherigen Gespräche zwischen Product Owner (PO) und Agent zusammen, damit das Projekt lokal
 oder in einer neuen Sitzung ohne den langen Gesprächsverlauf weiterentwickelt werden kann. Tiefe Details stehen in:
 - `docs/STATUS.md`: Stand pro Session, was VERIFIZIERT ist und was nicht.
-- `docs/DECISIONS.md`: Architektur- und Designentscheidungen D1–D51 mit Begründung.
+- `docs/DECISIONS.md`: Architektur- und Designentscheidungen D1–D52 mit Begründung.
 - `docs/DESIGN.md`: Kampfsystem, Frame-Daten, Steuerung, Karten.
 - `docs/ASSETS.md`: Asset-Vorgaben, Rechte.
 - `CLAUDE.md`: Befehle, Architektur, dauerhafte Regeln für den Agenten.
@@ -29,7 +29,7 @@ oder in einer neuen Sitzung ohne den langen Gesprächsverlauf weiterentwickelt w
 
 **Das Spiel:**
 - Ein kompetitives **2.5D-Kampfspiel** im Stil von Street Fighter / Tekken.
-- Thema: deutsche Rap- und Creator-Kultur. Die Kämpfer sind echte Rapper: Jazeek, Bonez MC, Manuellsen, Lacazette. [BESCHLOSSEN]
+- Thema: deutsche Rap- und Creator-Kultur. Die Kämpfer sind echte Rapper: Jazeek, Bonez MC, Manuellsen, Lacazette, seit Session 19 auch 18 Karat. [BESCHLOSSEN]
 - **Mobile-first**: iPhone/Android im Querformat, spielbar auch am Desktop. Gebaut mit Web-Technik (three.js) und als native App verpackt (Capacitor). [BESCHLOSSEN, D1/D2]
 
 **Eigenheiten:**
@@ -108,6 +108,7 @@ oder in einer neuen Sitzung ohne den langen Gesprächsverlauf weiterentwickelt w
 - **„Erstmal nur an Jazeek arbeiten, bis ich etwas anderes sage.“**
   - Keine Änderungen an Bonez, Manuellsen und Lacazette, für sie kommen neue Modelle.
   - Gilt seit S17 und bis auf Widerruf.
+  - In Session 19 hat der PO ausdrücklich 18 Karat als neuen Kämpfer beauftragt.
 - **Keine kostenpflichtigen Tools ohne ausdrückliche Freigabe:** Higgsfield-Credits, Faceit (~100 $), Character Creator usw. (D8).
 - **Ehrlich berichten:** VERIFIZIERT vs. UNGEPRÜFT. Visuelles immer per Screenshot prüfen, bevor es als fertig gemeldet wird.
 - **Berichte an den PO auf Deutsch**, kurz und knapp. Zwischendurch Screenshots schicken.
@@ -337,3 +338,39 @@ python3 tools/meshy/texcap.py public/assets/characters/jazeektoon.glb public/ass
   - Dafür war eine Option `FRONT_DY` für `scripts/charshot.mjs` geplant; noch **nicht** eingebaut.
 - **Weitere Prüfungen:** Menü-Screenshot mit dem neuen Modell, animprobe, e2e, `artifact-check`, Vorschau neu veröffentlichen, Bericht an den PO.
 - **Anzeigename** bleibt „JAZEEK CARTOON“. [UNKLAR] Ob der PO für das neue Modell einen anderen Namen will.
+
+---
+
+## 10. Session 19: 18 Karat
+
+**Auftrag des PO:**
+- „Bau 18 Karat ins Spiel ein, mit richtig coolen athletischen Kampfanimationen und alles so realistisch.“
+- Grundlage: Tripo-FBX plus Textur-Bild.
+- Dazu die Frage: Sollen wir den Game-Art-Stil von „Def Jam: Fight for NY“ übernehmen?
+
+**Umgesetzt (VERIFIZIERT per Screenshots und Tests):**
+- **Modell:** `public/assets/characters/karat.glb` (+ `.m.glb`, `.h.glb`), erzeugt mit `tools/meshy/fbx2glb.py`.
+  - Eigenes Mixamo-Skelett der Tripo-Datei.
+  - Maske, Kette und Uhr als poliertes Metall.
+  - Richtige Größe, Fäuste.
+  - 9.500 Polygone (wenig für Nahaufnahmen).
+- **Kämpfer:** `src/content/karat.ts`.
+  - Jazeeks athletische Frame-Daten und Hitboxen, daher kein Balance-Risiko.
+  - Auswählbar in der Kämpferwahl, PBR-Look.
+- **Animationen:** echte Kampfsport-Aufnahmen (CMU Motion Capture, frei nutzbar).
+  - Roundhouse (L·L·L), Seitkick (5H), Frontkick (H·L), Salto-Drehkick in der Luft (2L·H), Uppercut (H·H).
+  - Jeder Kick landet auf seiner Hitbox und kehrt in die Deckung zurück.
+  - Werkzeuge: `tools/mocap/kicks.py` (Kicks finden), `strike.py --limb leg --fwd-peak --settle`.
+
+**Offen:**
+- **Karten [OFFEN, Platzhalter]:** Goldsprint, Konterhaltung und Signature Goldrausch sind bestehende Mechaniken. Der PO soll seine echten Fähigkeiten nennen (Songs, Image, Memes).
+- **Heimatstadt [UNKLAR]:** Nicht angegeben, wird leer angezeigt.
+- **Art Direction (Def Jam) [OFFEN]:** Look-Test gezeigt (`artifacts/s19/defjam_*`). Die Entscheidung für einen einheitlichen Stil aller Kämpfer und Arenen trifft der PO.
+- **Weitere Clips [VORGESCHLAGEN]:** Kniestoß und Sprungkick aus der Aufnahme passten nicht zu den Hitboxen, dort laufen noch Jazeeks Clips. Weitere Clips (Treffer-Reaktionen, Siegerpose, Taunts) über Mixamo, denn sein Skelett ist bereits Mixamo-kompatibel.
+
+**Arbeitsumgebung (neuer Container in Session 19):**
+- **Blender als Python-Modul:** Venv `.cache/py311` mit Python 3.11 und `bpy==4.2.0`, numpy, scipy, pillow.
+  - Aufruf: `.cache/py311/bin/python tools/meshy/...`
+  - Neu anlegen: `python3.11 -m venv .cache/py311 && .cache/py311/bin/pip install bpy==4.2.0 numpy scipy pillow`
+- **Playwright 1.56.1 erwartet `chromium_headless_shell-1194`:** Installiert war 1243. Lösung: Verzeichnis `/opt/pw-browsers/chromium_headless_shell-1194/chrome-linux/` mit Symlink `headless_shell` auf das installierte `chrome-headless-shell`.
+- **CMU-BVH-Clips:** `curl https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/master/data/<sss>/<clip>.bvh` nach `.cache/mocap/` (Index: `cmu-mocap-index-text.txt`).

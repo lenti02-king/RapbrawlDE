@@ -5,7 +5,7 @@ Product owner defines WHAT; the agent owns HOW. Read `PROJECT_HANDOVER.md` (Germ
 current work, how to resume) and `docs/STATUS.md` (live state) first.
 
 ## Standing PO rules (until the PO says otherwise)
-- Work on Jazeek (and the Jazeek Cartoon slot) only; do not change Bonez, Manuellsen, Lacazette (new models are coming).
+- Work on Jazeek, the Jazeek Cartoon slot and (S19, PO's request) 18 Karat only; do not change Bonez, Manuellsen, Lacazette (new models are coming).
 - No paid tools/credits (Higgsfield, Faceit, Character Creator, ...) without explicit PO approval.
 - Report to the PO in German, short; send screenshots of visual work as it progresses; keep the Artifact preview current.
 - Honest status: VERIFIED (test/screenshot) vs BUILT vs UNVERIFIED (e.g. real-iPhone performance). Never fabricate.
@@ -59,6 +59,9 @@ python3 tools/meshy/merge4.py styl|anime2 [--facewarp warp.json]   # modelle-4 h
 python3 tools/meshy/merge4.py v5 --scale 1.12 --facewarp tools/meshy/warps/warp_v5.json   # modelle-5 (S18): headless body, head sized by its neck, eyefix -> jazeektoon (full chain: PROJECT_HANDOVER.md §9)
 python3 tools/meshy/faceretouch.py jazeektoon fm.json render photos --iris 0 --sclera 0 --lid 0 --hair 0 --catch 0 --underlid 0.95   # S18 under-eye retouch (UL_DEBUG=dir plots the masks)
 CLEAN=1 python3 tools/meshy/grid.py model.glb out front 6000 x0,z0,x1,z1   # plain ortho render (no grid), e.g. eye close-ups
+.cache/py311/bin/python tools/meshy/fbx2glb.py -- in.fbx base.jpg out.glb --metal-auto   # S19: rigged FBX (Mixamo skeleton, e.g. Tripo) + base colour -> game GLB (Blender venv: PROJECT_HANDOVER.md §10)
+.cache/py311/bin/python tools/mocap/kicks.py clip.bvh   # kicks/knees in a CMU clip (times for strike.py)
+.cache/py311/bin/python tools/mocap/strike.py clip.bvh R t0 tpeak tend startup active total out.ts NAME --limb leg --fwd-peak --settle   # a captured kick onto a move (S19)
 .cache/mpvenv/bin/python tools/meshy/facemarks.py fm.json photo.png render.png   # MediaPipe landmarks + proportions (venv: pip install mediapipe), D50
 python3 tools/meshy/facewarp.py fm.json render photo1,photo2 warp.json && python3 tools/meshy/facefit.py fm.json render photo1,photo2   # face warp toward the photos / score
 python3 tools/meshy/facesheet.py fm.json out.jpg "photo:FOTO 1,.." "render:BLENDER,shot:SPIEL"   # comparison sheet for the PO
