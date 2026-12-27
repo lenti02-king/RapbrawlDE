@@ -111,6 +111,10 @@ def main():
                     J[jn] = g + (4.5 if 'Head' in name else 3.0) * (J[jn] - J[jn][-1])
                 J[jn] = J[jn] + ((g - J[jn] + 180) % 360 - 180) * s
             x, y = x * 0 + guard[1], y * 0 + guard[2]
+            w = 1 - s[:, 0]  # the library's flinch is small: head shots snap back, body shots fold the torso
+            for jn, dz in (('spine', 13), ('neck', 16)) if 'Head' in name else (('spine', -16), ('chest', -12)):
+                J[jn] = J[jn] + np.array([0, 0, 1.0]) * (dz * w)[:, None]
+            x = x - 0.07 * w
         rows = np.column_stack([x, y, rot] + [np.degrees(np.unwrap(np.radians(J[jn]), axis=0)) for jn in ORDER])
         body = ','.join('[' + ','.join((f'{v:.3f}' if c < 2 else f'{v:.0f}').rstrip('0').rstrip('.') if c < 2 else f'{v:.0f}' for c, v in enumerate(r)) + ']' for r in rows)
         out.append(f'  {name}: {{ step: {step}, rows: [{body}] }},')
