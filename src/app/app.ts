@@ -15,7 +15,7 @@ import { installCinematics } from '../render/cinematics';
 import { cardHtml, Hud } from '../ui/hud';
 import { CAT_COLOR, CAT_DE, UI_ICONS } from '../ui/icons';
 import { LINE } from '../ui/lines';
-import { ARENAS, arenaInfo } from '../ui/arenas';
+import { ARENAS, arenaInfo, ROAM_ARENAS } from '../ui/arenas';
 import { clearPortraits, portrait, renderPortraits } from '../ui/portraits';
 import { mainMenuHtml, mainMenuToast, mountMainMenu, type MainMenuModel } from '../ui/menu/mainMenu';
 import { MenuFigures, releaseMenuRenderer } from '../ui/menu/figures';
@@ -367,13 +367,20 @@ export class App {
     this.mode = 'cpu';
     // &seed=N replays the same bot match (scripts/animprobe.mjs)
     const seed = Number(new URLSearchParams(location.search).get('seed')) || (Math.random() * 1e9) | 0;
-    const state = createMatch(defaultConfig({ fighters: [...this.sel.fighters], seed }));
+    const state = createMatch(defaultConfig({ fighters: [...this.sel.fighters], seed, roam: this.roamOn }));
     this.bots = [new Bot(BOT_LEVELS.hard, seed), new Bot(BOT_LEVELS.hard, seed + 1)];
     for (const b of this.bots) b.demo = true;
     this.runner = this.makeRunner(state, [this.bots[0], this.bots[1]]);
     this.view.menuShot = null;
     this.hud.show(false);
     this.touch.setVisible(false);
+  }
+
+  /** Free roam (D54, setting BEWEGUNG): walk around the opponent in an all-round arena; ?roam=0|1 for tests. */
+  private get roamOn(): boolean {
+    const q = new URLSearchParams(location.search).get('roam');
+    if (q !== null) return q !== '0';
+    return ROAM_ARENAS.has(this.sel.arena) && store.get<string>('move', 'free') !== 'side';
   }
 
   // ------------------------------------------------------------- matches
@@ -392,6 +399,7 @@ export class App {
         fighters: [...this.sel.fighters],
         loadouts: [this.sel.loadouts[0].slice(), this.sel.loadouts[1].slice()],
         training: mode === 'training',
+        roam: this.roamOn,
         seed: (Math.random() * 1e9) | 0,
       }),
     );
@@ -417,6 +425,7 @@ export class App {
     this.hud.setup(state, 0, this.touchEnabled);
     this.view.director.hudSafe = this.touchEnabled;
     this.hud.show(true);
+    this.touch.setRoam(!!state.config.roam);
     this.touch.setVisible(this.touchEnabled);
     this.training = mode === 'training' ? new TrainingMonitor(this.hud.trainingInfo) : null;
     this.closeScreen();
@@ -1518,6 +1527,7 @@ export class App {
     const rows: SettingRow[] = [
       { key: 'design', name: 'DESIGN', desc: 'Das neue Street-Design (Frankfurt, Berlin), das gemalte Ring-Design oder das klassische. Jederzeit umschaltbar, nichts geht verloren.', kind: 'seg', value: design(), opts: [['v4', 'STREET'], ['v2', 'RING'], ['v1', 'KLASSISCH']] },
       { key: 'quality', name: 'GRAFIKQUALITÄT', desc: 'Hoch: Spiegelungen, große Schatten. Niedrig: für schwache Handys. Lädt neu.', kind: 'seg', value: store.get<string>('quality', 'auto'), opts: [['auto', 'AUTO'], ['low', 'NIEDRIG'], ['medium', 'MITTEL'], ['high', 'HOCH']] },
+      { key: 'move', name: 'BEWEGUNG', desc: 'Frei: im ganzen Raum um den Gegner herumlaufen. Seitlich: klassisch von links nach rechts. Gilt ab dem nächsten Kampf.', kind: 'seg', value: store.get<string>('move', 'free'), opts: [['free', 'FREI'], ['side', 'SEITLICH']] },
       { key: 'touch', name: 'TOUCH-STEUERUNG', desc: 'Virtueller Stick und Tasten auf dem Bildschirm.', kind: 'seg', value: store.get<string>('touch', 'auto'), opts: [['auto', 'AUTO'], ['on', 'AN'], ['off', 'AUS']] },
       { key: 'sound', name: 'TON', desc: 'Effekte und Musik.', kind: 'switch', value: !this.audio.muted },
       { key: 'vibrate', name: 'VIBRATION', desc: 'Kurzes Rütteln bei Treffern (Handy).', kind: 'switch', value: store.get('vibrate', true) },
@@ -2134,8 +2144,8 @@ export class App {
           <div class="hp-btns"><b class="blk">BLOCK</b><b class="h">H</b><b class="g">GRIFF</b><b class="l">L</b></div>
         </div>
         <div class="hp-list">
-          <p><b>Stick (links):</b> erscheint, wo du den Daumen ablegst. Seitlich laufen, 2× schnell = Dash, hoch = springen, runter = ducken.</p>
-          <p><b>L / H:</b> leichter / schwerer Angriff. Mit Stick runter = tiefe Angriffe. Ketten: L · L · H und mehr (Tab KOMBOS).</p>
+          <p><b>Stick (links):</b> erscheint, wo du den Daumen ablegst. ${this.roamOn ? 'Seitlich laufen, 2× schnell = Dash. Hoch / runter = um den Gegner herumlaufen, 2× schnell = Sidestep (weicht geraden Angriffen aus). Springen und Ducken: gelbe Pfeiltasten.' : 'Seitlich laufen, 2× schnell = Dash, hoch = springen, runter = ducken.'}</p>
+          <p><b>L / H:</b> leichter / schwerer Angriff. ${this.roamOn ? 'Mit Ducken' : 'Mit Stick runter'} = tiefe Angriffe. Ketten: L · L · H und mehr (Tab KOMBOS).</p>
           <p><b>BLOCK:</b> halten zum Blocken. Kurz vor dem Treffer tippen = <b>Perfekt-Block</b> (kein Schaden, Konter zählt doppelt).</p>
           <p><b>GRIFF:</b> Wurf – schlägt Block. Stick zurück + GRIFF schleudert den Gegner hinter dich.</p>
           <p><b>Karten (Mitte unten):</b> deine Specials. Die <b style="color:#ffd23a">goldene Karte</b> ist die Signature – braucht 3 Hype.</p>
@@ -2144,16 +2154,23 @@ export class App {
       </div>`;
     const keys = `<div class="keys hp-keys">
         <span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd></span><span>Laufen · 2× tippen = Dash</span>
-        <span><kbd>W</kbd> / <kbd>↑</kbd></span><span>Springen</span>
+        ${
+          this.roamOn
+            ? `<span><kbd>W</kbd><kbd>S</kbd> / <kbd>↑</kbd><kbd>↓</kbd></span><span>Um den Gegner herum · 2× tippen = Sidestep</span>
+        <span><kbd>E</kbd></span><span>Springen</span>
+        <span><kbd>Q</kbd></span><span>Ducken (tiefe Angriffe)</span>
+        <span><kbd>J</kbd> <kbd>K</kbd></span><span>Leicht · Schwer (mit Q = tief)</span>`
+            : `<span><kbd>W</kbd> / <kbd>↑</kbd></span><span>Springen</span>
         <span><kbd>S</kbd> / <kbd>↓</kbd></span><span>Ducken (tiefe Angriffe)</span>
-        <span><kbd>J</kbd> <kbd>K</kbd></span><span>Leicht · Schwer (mit ↓ = tief)</span>
+        <span><kbd>J</kbd> <kbd>K</kbd></span><span>Leicht · Schwer (mit ↓ = tief)</span>`
+        }
         <span><kbd>L</kbd></span><span>Griff – schlägt Block</span>
         <span><kbd>Leertaste</kbd></span><span>Blocken (oder zurück halten)</span>
         <span><kbd>U</kbd> <kbd>I</kbd></span><span>Special-Karten 1 und 2</span>
         <span><kbd>O</kbd></span><span><b style="color:#ffd23a">★ SIGNATURE</b> – braucht volle Hype-Leiste (3)</span>
         <span><kbd>Esc</kbd></span><span>Pause</span>
       </div>
-      <div class="hint" style="margin-top:0.6rem">Gamepads werden erkannt. 2 Spieler an einem Gerät: Spieler 2 nutzt Pfeile, <kbd>,</kbd><kbd>.</kbd><kbd>/</kbd> Angriffe, <kbd>⇧</kbd> rechts Block, <kbd>M</kbd><kbd>N</kbd><kbd>B</kbd> Karten.</div>`;
+      <div class="hint" style="margin-top:0.6rem">Gamepads werden erkannt. 2 Spieler an einem Gerät: Spieler 2 nutzt Pfeile, <kbd>,</kbd><kbd>.</kbd><kbd>/</kbd> Angriffe, <kbd>⇧</kbd> rechts Block, <kbd>M</kbd><kbd>N</kbd><kbd>B</kbd> Karten${this.roamOn ? ', <kbd>H</kbd> Springen, <kbd>G</kbd> Ducken' : ''}. ${this.roamOn ? 'Pad: rechter Stick hoch / runter = Springen / Ducken.' : ''}</div>`;
     const combos = `<div class="hint">Schläge und Tritte brauchen keine Karten – nur Knöpfe. Karten sind nur für Fähigkeiten und die Signature.</div><div class="combos">${this.comboList()}</div>`;
     const el = this.open(
       `${this.header('STEUERUNG', `<div class="tabs">${tabBtn('touch', 'TOUCH')}${tabBtn('keys', 'TASTATUR & PAD')}${tabBtn('combos', 'KOMBOS')}</div>`)}
@@ -2462,6 +2479,7 @@ export class App {
     this.hud.setup(r.state, res.local, this.touchEnabled);
     this.view.director.hudSafe = this.touchEnabled;
     this.hud.show(true);
+    this.touch.setRoam(!!r.state.config.roam);
     this.touch.setVisible(this.touchEnabled);
     this.training = null;
     this.closeScreen();
@@ -2503,6 +2521,7 @@ export class App {
     return defaultConfig({
       fighters: [this.sel.fighters[0], gf],
       loadouts: [this.sel.loadouts[0].slice(), gl],
+      roam: this.roamOn,
       seed: (Math.random() * 1e9) | 0,
     });
   }

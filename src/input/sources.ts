@@ -31,6 +31,9 @@ export const P1_KEYS: KeyMap = {
   KeyI: IN.S2,
   KeyO: IN.S3,
   KeyC: IN.CHARGE,
+  // free roam (D54): W/S walk around the opponent, so jump and duck sit next to them
+  KeyE: IN.JUMP,
+  KeyQ: IN.DUCK,
 };
 
 export const P2_KEYS: KeyMap = {
@@ -52,6 +55,10 @@ export const P2_KEYS: KeyMap = {
   KeyM: IN.S1,
   KeyN: IN.S2,
   KeyB: IN.S3,
+  Numpad7: IN.JUMP,
+  Numpad8: IN.DUCK,
+  KeyH: IN.JUMP,
+  KeyG: IN.DUCK,
 };
 
 class KeyboardState {
@@ -108,6 +115,9 @@ export class GamepadSource implements InputSource {
     if (b(5)) bits |= IN.S2;
     if (b(7)) bits |= IN.S3;
     if (b(10) || b(11)) bits |= IN.CHARGE;
+    const ry = gp.axes[3] ?? 0;
+    if (ry < -0.55) bits |= IN.JUMP;
+    if (ry > 0.55) bits |= IN.DUCK;
     return socd(bits);
   }
 }

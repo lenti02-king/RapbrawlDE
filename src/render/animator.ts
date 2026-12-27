@@ -361,6 +361,8 @@ export class FighterAnimator {
   private lastReaction: Reaction = 'high';
   /** Visual (smoothed) world position in meters. */
   vx = 0;
+  /** Free roam: smoothed turn of the hips into the sideways walk (degrees). */
+  private sideYaw = 0;
   vy = 0;
   override: PoseOverride | null = null;
   /** Music beat pulse 0..1, set by the view each frame. */
@@ -457,6 +459,21 @@ export class FighterAnimator {
             const tmp = (this.layerTmp ??= new Float32Array(POSE_LEN));
             L.sample((((time * 60 + this.idx * 41) % L.length) + L.length) % L.length, tmp);
             for (const k of UPPER_CH) out[k] += wl * (tmp[k] - mean[k]);
+          }
+          fade = 4;
+          break;
+        }
+        case 'circle':
+        case 'sidestep': {
+          // free roam: the hips turn into the walking direction (sideYaw below), the legs walk, the chest and the
+          // guard stay on the opponent
+          const hop = f.state === 'sidestep';
+          const dir = hop ? f.jumpDir : f.side || 1;
+          key = `${f.state}${dir}`;
+          if (hop) M.dashF.sample(((f.sf + a) * getFighter(f.def).dashF.frames) / RULES.SIDESTEP, out);
+          else {
+            this.walkPhase += (dt * 60 * getFighter(f.def).walkF * RULES.CIRCLE_PCT) / 100 / UNITS_PER_METER / M.step * 2;
+            M.walkF.sample(((this.walkPhase % 4) + 4) % 4, out);
           }
           fade = 4;
           break;
@@ -731,6 +748,21 @@ export class FighterAnimator {
       this.final[R_YAW] += -90 * toCam;
       this.final[R_X] *= 1 - toCam; // the forward offset points the other way after the swap: zero it there
     }
+    // free roam: hips toward the walking direction, or along a committed attack that no longer points at the opponent
+    const wantSide =
+      s.cine || this.override ? 0
+      : f.state === 'circle' ? -58 * f.side
+      : f.state === 'sidestep' ? -52 * f.jumpDir
+      : f.state === 'walkF' ? -34 * f.side
+      : f.state === 'walkB' ? 34 * f.side
+      : 0;
+    this.sideYaw += (wantSide - this.sideYaw) * (1 - Math.exp(-dt * 14));
+    if (Math.abs(this.sideYaw) > 0.2) {
+      this.final[R_YAW] += this.sideYaw;
+      this.final[JOINT_INDEX.spine * 3 + 1] -= this.sideYaw * 0.4;
+      this.final[JOINT_INDEX.chest * 3 + 1] -= this.sideYaw * 0.45;
+    }
+    if (f.aim && !s.cine) this.final[R_YAW] -= (f.facing * f.aim * 360) / 65536;
     const free = this.key.startsWith('move:') ? this.set.headFree?.[this.key.slice(5)] : undefined;
     stabilizeHead(this.final, free ?? headWeight(this.key));
     return this.final;
@@ -742,6 +774,7 @@ function headWeight(key: string): number {
   if (key.startsWith('move:')) return 0.85;
   if (key.startsWith('hit:') || key === 'countered') return 0.2;
   if (key.startsWith('block')) return 0.6;
+  if (key.startsWith('circle') || key.startsWith('sidestep')) return 0.8;
   if (key === 'clash') return 0.8;
   switch (key) {
     case 'idle':

@@ -466,6 +466,26 @@ export class ToonFX {
     }
   }
 
+  /** Free roam: the fight frame moved over the arena floor - cracks, debris and stains stay where they are in the arena. */
+  carry(m: THREE.Matrix4): void {
+    const e = m.elements;
+    const at = (a: Float32Array, i: number, iz: number) => {
+      const x = a[i];
+      const z = a[i + iz];
+      a[i] = e[0] * x + e[8] * z + e[12];
+      a[i + iz] = e[2] * x + e[10] * z + e[14];
+    };
+    for (let k = 0; k < DEBRIS; k++) if (this.dState[k * 8 + 6] > 0) at(this.dState, k * 8, 2);
+    for (let k = 0; k < DROPS; k++) if (this.bState[k * 7 + 6] > 0) at(this.bState, k * 7, 2);
+    for (let k = 0; k < SPLATS; k++) if (this.sState[k * 5 + 3] > 0) at(this.sState, k * 5, 1);
+    for (const c of this.cracks) if (c.life > 0 && c.mesh.visible) c.mesh.position.applyMatrix4(m);
+    for (const p of this.puffs) {
+      const x = p.x;
+      p.x = e[0] * x + e[8] * p.z + e[12];
+      p.z = e[2] * x + e[10] * p.z + e[14];
+    }
+  }
+
   crack(x: number, size = 1.6, life = 1.4): void {
     const c = this.cracks.find((q) => q.life <= 0) ?? this.cracks[0];
     c.t = 0;

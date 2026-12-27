@@ -84,6 +84,9 @@ export const ARENAS: ArenaInfo[] = [
   { id: 'ubahn', name: 'U-BAHN', district: 'BALD', desc: 'Letzte Bahn, keine Regeln. Kommt in Saison 2.', time: '?', mood: '?', crowd: '?', img: CLUB, locked: true },
 ];
 
+/** All-round arenas that can be fought in with free movement (D54). */
+export const ROAM_ARENAS = new Set<string>([]);
+
 export function arenaInfo(id: string): ArenaInfo {
   return ARENAS.find((a) => a.id === id && !a.locked) ?? ARENAS[0];
 }

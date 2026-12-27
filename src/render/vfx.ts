@@ -196,6 +196,23 @@ export class VFX {
     r.mesh.visible = true;
   }
 
+  /** Free roam: the fight frame moved over the arena floor - what hangs in the air stays where it was in the arena. */
+  carry(m: THREE.Matrix4): void {
+    const e = m.elements;
+    for (let i = 0; i < MAX; i++) {
+      if (this.life[i] <= 0) continue;
+      const x = this.pos[i * 3];
+      const z = this.pos[i * 3 + 2];
+      this.pos[i * 3] = e[0] * x + e[8] * z + e[12];
+      this.pos[i * 3 + 2] = e[2] * x + e[10] * z + e[14];
+      const vx = this.vel[i * 3];
+      const vz = this.vel[i * 3 + 2];
+      this.vel[i * 3] = e[0] * vx + e[8] * vz;
+      this.vel[i * 3 + 2] = e[2] * vx + e[10] * vz;
+    }
+    for (const r of this.rings) if (r.life > 0) r.mesh.position.applyMatrix4(m);
+  }
+
   update(dt: number): void {
     dt *= this.timeScale;
     for (let i = 0; i < MAX; i++) {

@@ -11,6 +11,10 @@ export interface ArenaLike {
   setDim(d: number): void;
   pulse(amount?: number): void;
   setHype(h: number): void;
+  /** All-round arena for free roam (D54): everything, lights included, hangs in `group`, which the view turns. */
+  roam?: boolean;
+  /** Free roam: camera and fighters in arena coordinates, so what stands in between can step out of the way. */
+  cull?(cam: THREE.Vector3, mid: THREE.Vector3): void;
 }
 
 function rng(seed: number) {

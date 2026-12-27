@@ -24,6 +24,10 @@ export class CameraDirector {
   private aspect = 16 / 9;
   /** Touch layout (D41): keep the fighters between the HUD bars and the card hand on short, wide phone screens. */
   hudSafe = false;
+  /** Free roam (D54): how far the camera still lags behind the turning fight axis (radians around the fighters). */
+  orbit = 0;
+  /** Free roam: a higher, slightly closer street-fight camera; no side-view stage edges. */
+  roam = false;
 
   constructor() {
     this.cam = new THREE.PerspectiveCamera(28, 16 / 9, 0.1, 220);
@@ -74,11 +78,11 @@ export class CameraDirector {
     const bottom = this.hudSafe ? -0.3 : -0.1;
     dist = Math.max(dist, (top - bottom) / 2 / Math.tan(((vfov / 2) * Math.PI) / 180));
     dist = Math.min(18, Math.max(4.6, dist));
-    const clampedMid = Math.max(-7.5 + halfW * 0.6, Math.min(7.5 - halfW * 0.6, mid));
+    const clampedMid = this.roam ? mid : Math.max(-7.5 + halfW * 0.6, Math.min(7.5 - halfW * 0.6, mid));
     // touch layout: aim a little lower so the feet stand above the cards and the heads stay clear of the bars
     const lift = this.hudSafe ? -0.18 : 0;
     const aimY = Math.max(1.12 + lift + maxY * 0.45, (top + bottom) / 2);
-    const desiredPos = new THREE.Vector3(clampedMid, aimY + 0.18 + dist * 0.03, dist);
+    const desiredPos = new THREE.Vector3(clampedMid, aimY + 0.18 + dist * (this.roam ? 0.12 : 0.03), dist);
     const desiredTarget = new THREE.Vector3(clampedMid, aimY, 0);
     const k = 1 - Math.exp(-dt * 7);
     this.pos.lerp(desiredPos, k);
@@ -95,6 +99,14 @@ export class CameraDirector {
     let ty = this.target.y;
     let tz = this.target.z;
     let fov = this.fov;
+    if (this.orbit !== 0) {
+      const c = Math.cos(this.orbit);
+      const s = Math.sin(this.orbit);
+      const dx = px - tx;
+      const dz = pz - tz;
+      px = tx + dx * c + dz * s;
+      pz = tz - dx * s + dz * c;
+    }
     if (this.override) {
       const w = this.overrideBlend;
       px += (this.override.pos.x - px) * w;

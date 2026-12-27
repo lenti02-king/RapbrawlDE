@@ -50,7 +50,9 @@ export interface ViewHooks {
 }
 
 const _fp = new THREE.Vector3();
-const PLANTED = new Set(['idle', 'walkF', 'walkB', 'crouch', 'guard', 'blockstun', 'land', 'intro']);
+const _cp = new THREE.Vector3();
+const _cm = new THREE.Vector3();
+const PLANTED = new Set(['circle', 'idle', 'walkF', 'walkB', 'crouch', 'guard', 'blockstun', 'land', 'intro']);
 /** Standing still: planted feet are locked to the floor (no sliding while the body settles, S13). */
 const LOCKED = new Set(['idle', 'crouch', 'guard', 'land', 'intro', 'charge']);
 
@@ -706,8 +708,59 @@ export class GameView {
     }
   }
 
+  private roamYaw = 0;
+  private roamRound = -1;
+  private roamM = new THREE.Matrix4();
+  private roamD = new THREE.Matrix4();
+
+  /**
+   * Free roam (D54): fighters, effects, cinematics and camera work in the frame of the fight axis (as in the side
+   * view); the arena is turned and moved under them. The camera follows the turning axis with a little lag.
+   */
+  private syncRoam(s: GameState, dt: number): void {
+    const on = !!s.config.roam && !!this.arena.roam;
+    this.director.roam = on;
+    if (!on) {
+      this.director.orbit = 0;
+      return;
+    }
+    const a = (s.ang / 65536) * Math.PI * 2;
+    const cut = s.round !== this.roamRound;
+    this.roamRound = s.round;
+    if (cut) this.roamYaw = a;
+    const wrap = (d: number) => Math.atan2(Math.sin(d), Math.cos(d));
+    const lag = wrap(a - this.roamYaw);
+    const left = Math.max(-0.7, Math.min(0.7, lag * Math.exp(-dt * (s.cine || s.fatal ? 14 : 5))));
+    this.roamYaw = a - left;
+    this.director.orbit = left;
+    const g = this.arena.group;
+    const c = Math.cos(a);
+    const n = Math.sin(a);
+    const ox = s.ox / U;
+    const oz = s.oz / U;
+    g.rotation.y = a;
+    g.position.set(-(c * ox + n * oz), 0, n * ox - c * oz);
+    g.updateMatrix();
+    if (!cut) {
+      this.roamD.copy(this.roamM).invert().premultiply(g.matrix);
+      const e = this.roamD.elements;
+      if (Math.abs(e[8]) + Math.abs(e[12]) + Math.abs(e[14]) > 1e-6) {
+        this.vfx.carry(this.roamD);
+        this.toon.carry(this.roamD);
+      }
+    }
+    this.roamM.copy(g.matrix);
+    if (this.arena.cull && this.anims[0] && this.anims[1]) {
+      const inv = this.roamD.copy(g.matrix).invert();
+      _cp.copy(this.director.cam.position).applyMatrix4(inv);
+      _cm.set((this.anims[0].vx + this.anims[1].vx) / 2, 1, 0).applyMatrix4(inv);
+      this.arena.cull(_cp, _cm);
+    }
+  }
+
   render(s: GameState, dt: number, alpha: number, beat: number): void {
     this.time += dt;
+    this.syncRoam(s, dt);
     if (this.delayed.length) {
       for (const d of this.delayed) d.t -= dt;
       const due = this.delayed.filter((d) => d.t <= 0);
@@ -811,6 +864,7 @@ export class GameView {
         if (m) {
           m.visible = true;
           m.userData.coast = 0;
+          m.userData.rz = 0;
           m.position.set(0, 0, 0);
           m.rotation.set(0, 0, 0);
           m.scale.set(1, 1, 1);
@@ -822,8 +876,13 @@ export class GameView {
         this.projMeshes.set(p.id, m);
       }
       m.userData.dir = p.dir;
-      if (this.fx.updateProjectile(m, p, s, this.time)) continue;
-      m.position.set(p.x / U, p.y / U, 0.1);
+      // free roam: a shot that left the turning axis flies on beside it
+      m.position.z -= (m.userData.rz as number) ?? 0;
+      const done = this.fx.updateProjectile(m, p, s, this.time);
+      if (!done) m.position.set(p.x / U, p.y / U, 0.1);
+      m.userData.rz = p.z / U;
+      m.position.z += p.z / U;
+      if (done) continue;
       m.scale.x = p.dir;
       if (p.kind === 'mic') {
         m.rotation.z += dt * 22 * p.dir;
