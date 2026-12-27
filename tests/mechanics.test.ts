@@ -172,7 +172,7 @@ describe('Fatality', () => {
     run(s, 3);
     expect(s.fatalQte).toBeNull();
     const fwd = s.fighters[0].facing > 0 ? IN.RIGHT : IN.LEFT;
-    run(s, 40, fwd);
+    run(s, 60, fwd);
     run(s, 1, IN.S3);
     run(s, 3);
     expect(s.fatalQte).not.toBeNull();

@@ -407,3 +407,15 @@ python3 tools/meshy/texcap.py public/assets/characters/jazeektoon.glb public/ass
 - **Verworfen:** Original-Animationen aus Def Jam, auch leicht veraendert (Rechte). Fab braucht einen Epic-Login.
 - **Offen:** Low Kick, Sweep, Luftkicks, Uppercut, Salto und Wuerfe haben noch alte Clips; Leistung auf dem iPhone ungeprueft.
 - **Clips neu erzeugen:** GLBs des Repos Mesh2Motion/mesh2motion-app (static/assets/human/animations, meshopt-komprimiert) entpackt nach `.cache/m2m/<name>.glb`, dann `tools/mocap/combat.py`.
+
+## 13. Session 22: Animationen direkt auf dem Skelett (HIER WEITERMACHEN)
+**Lokal starten:** Branch `claude/modest-sagan-84h64j` klonen, `npm install`, `npm run dev`, http://localhost:5173. In Claude Code als Erstes: "Lies PROJECT_HANDOVER.md und mach dort weiter."
+- **PO-Kritik:** Animationen schwabbelig, Haende verkrueppelt, Stillstand unnatuerlich, Effekte unpassend, kein Def-Jam-Gefuehl. Wunsch: fertige Animationen als Basis.
+- **Ursache (nachgewiesen, `/?lab=native`):** nicht die Clips, sondern unsere Umrechnung auf 17 Gelenke plus Federung und Fuss-IK (D56).
+- **Umgesetzt fuer Jazeek, Jazeek Cartoon, 18 Karat:** Clips laufen direkt auf den Knochen (`src/render/native.ts`, `nativeAnimator.ts`, `anims/native/`): Stand, Laufen, Umkreisen, Seitschritt, Jab, Cross, Kicks, Block, Treffer, Fallen, Aufstehen, Sieg. Schlaege enden am Koerper des Gegners. Comic-Effekte in den realistischen Orten entfernt. Lauftempo gesenkt.
+- **Noch alte Pose-Pipeline:** Low Kick, Sweep, Luftkicks, Uppercut/Haken, Salto (Jazeek), Ducken, Wuerfe, Spezialmoves, Cinematics.
+- **Neue Clips einbauen:** GLB mit Mesh2Motion-Skelett nach `tools/mocap/m2m/`, Name in `scripts/bake-native.ts`, `npx tsx scripts/bake-native.ts`, dann Tabelle `NATIVE_MOVES` in `src/render/anims/native/index.ts`. Mixamo-FBX braucht noch einen kleinen Konverter (Knochennamen Mixamo -> Mesh2Motion; 18 Karat hat schon ein Mixamo-Skelett).
+- **Vorgeschlagen, wartet auf PO:** Mixamo-Clips (kostenlos, Adobe-Login) fuer Griffe, Wuerfe, Uppercut, Knie, Low Kick.
+- **Abgelehnt (Rechte):** Def-Jam-Animationen, auch veraendert, auch von eigener Disc.
+- **Nicht in Git (lokal neu besorgen):** `.cache/` (Meshy-Originale: Releases `modelle-1`..`modelle-5`; Blender-Umgebung siehe §10; MakeHuman-Daten: `tools/characters/fetch-data.sh`; CMU-Mocap), Jazeeks Referenzfotos (`artifacts/s17`, `artifacts/s20/photos`), UI-Vorlagen (`tools/ui-extract/ref/`). Zum Spielen und Programmieren wird davon nichts gebraucht.
+- **Zugaenge** (GitHub, Konnektoren) wandern nicht mit: lokal neu anmelden.

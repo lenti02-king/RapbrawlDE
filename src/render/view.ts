@@ -16,7 +16,8 @@ import { REAL_ARENAS, RealArena } from './arenas/real';
 import { detectQuality, type Look, PostFX, type Quality } from './post';
 import { CameraDirector, type CamShot } from './camera';
 import { buildCharacter, CHARACTER_VISUALS } from './characters';
-import type { CharacterRig } from './glbRig';
+import { type CharacterRig, FADE_CLOCK, GlbRig } from './glbRig';
+import { NativeAnimator } from './nativeAnimator';
 import { SpecialFX } from './specials';
 import { SpecialAura } from './aura';
 import { addPart } from './toon';
@@ -57,6 +58,9 @@ const PLANTED = new Set(['circle', 'idle', 'walkF', 'walkB', 'crouch', 'guard', 
 /** Standing still: planted feet are locked to the floor (no sliding while the body settles, S13). */
 const LOCKED = new Set(['idle', 'crouch', 'guard', 'land', 'intro', 'charge']);
 
+/** ?native=0: the old pose pipeline (A/B comparison). */
+const NATIVE_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('native') === '0';
+
 export class GameView {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
@@ -75,6 +79,8 @@ export class GameView {
     this.delayed.push({ t: seconds, run });
   }
   rigs: CharacterRig[] = [];
+  /** D56: library clips straight on the bones for the fighters that have them. */
+  private natives: (NativeAnimator | null)[] = [];
   anims: FighterAnimator[] = [];
   private shadows: THREE.Mesh[] = [];
   /** Contact shadows under each foot (S12: the fighters looked like floating). */
@@ -146,7 +152,8 @@ export class GameView {
     this.scene.add(this.toon.group);
     this.toon.setCamera(this.director.cam);
     this.toon.impactFrames = settingOn('flashes');
-    this.toon.quiet = this.fx.quiet = !!this.arena.roam;
+    this.toon.quiet = this.fx.quiet = this.vfx.quiet = !!this.arena.roam;
+    this.toon.soft = (x, y, n, spread) => this.vfx.dust(x, y, Math.ceil(n * 0.8), spread * 0.8, C(0x6b6358));
     this.toon.bloodOn = settingOn('blood');
     this.toon.postImpact = !!this.post.grade;
     this.scene.add(this.debugGroup);
@@ -357,6 +364,7 @@ export class GameView {
     const key = s.fighters.map((f) => f.def).join('|');
     if (key === this.matchKey && this.rigs.length) {
       this.anims = s.fighters.map((f, i) => new FighterAnimator(ANIM_SETS[f.def], i));
+      this.natives = s.fighters.map((f, i) => (NativeAnimator.supports(f.def) && this.rigs[i] instanceof GlbRig && !NATIVE_OFF ? new NativeAnimator(f.def, i) : null));
       return;
     }
     this.matchKey = key;
@@ -395,6 +403,7 @@ export class GameView {
       this.footShadows.push(feet);
     });
     this.anims = s.fighters.map((f, i) => new FighterAnimator(ANIM_SETS[f.def], i));
+    this.natives = s.fighters.map((f, i) => (NativeAnimator.supports(f.def) && this.rigs[i] instanceof GlbRig && !NATIVE_OFF ? new NativeAnimator(f.def, i) : null));
     this.prewarm(s);
   }
 
@@ -801,6 +810,13 @@ export class GameView {
       (rig as { lock?: boolean }).lock = !s.cine && f.y === 0 && anim.vy < 0.01 && LOCKED.has(f.state);
       // S17 face: eyes squeezed on a hit, shut when knocked out (models with a blink morph target)
       if ('eyesClosed' in rig) (rig as { eyesClosed: number }).eyesClosed = f.state === 'ko' ? 1 : f.state === 'hitstun' || f.state === 'knockdown' || f.state === 'juggle' ? 0.75 : 0;
+      const nat = this.natives[i];
+      if (nat && nat.id === f.def) {
+        const g = rig as GlbRig;
+        FADE_CLOCK.frames = Math.max(0, dt * 60);
+        g.native = anim.key === 'cine' ? null : nat.update(s, dt, this.time, alpha, anim.lastReaction, this.lastHit[i]);
+        g.nativeYaw = f.aim ? (-f.facing * f.aim * Math.PI) / 32768 : 0;
+      }
       rig.apply(pose, anim.drawFacing || f.facing);
       let sx = 0;
       // impact shake during hitstop: a decaying ~12 Hz sine (5 frames per swing at 60 fps) (S13: the old +-3 cm flip every frame read as a jitter)

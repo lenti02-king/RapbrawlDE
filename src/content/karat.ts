@@ -54,7 +54,7 @@ export const KARAT: FighterDef = {
   archetype: 'Athletik & Kicks',
   health: 1020,
   meterGainPct: 100,
-  walkF: mps(3.6),
+  walkF: mps(2.6),
   height: m(1.82),
   moves: { ...normals, ...Object.fromEntries(specials.map((mv) => [mv.key, mv])) },
   cards: [

@@ -19,6 +19,10 @@ import { CINEMATICS } from './render/cinematics';
 import { Clip, compose, sampleDef, stabilizeHead, toArr, type PoseDef } from './render/pose';
 
 export function runLab(canvas: HTMLCanvasElement): void {
+  if (new URLSearchParams(location.search).get('lab') === 'native') {
+    void import('./labNative').then((m) => m.nativeLab(canvas));
+    return;
+  }
   if (new URLSearchParams(location.search).get('lab') === 'bake-export') {
     // dev tool: serialise the courtyard for tools/arena/bake.py (read window.__bake)
     const renderer = new THREE.WebGLRenderer({ canvas });

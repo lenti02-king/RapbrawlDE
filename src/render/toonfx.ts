@@ -411,6 +411,8 @@ export class ToonFX {
   // ---------------------------------------------------------------- spawners
   /** Photographed arenas (D55): no comic stars, thin pale smears. */
   quiet = false;
+  /** Realistic places: soft dust in place of the inked cartoon puffs. */
+  soft: ((x: number, y: number, count: number, spread: number) => void) | null = null;
 
   /** Comic impact star. size in metres (diameter of the spikes). */
   impact(x: number, y: number, size: number, fill: THREE.Color, opts: { spikes?: number; jag?: number; life?: number; core?: THREE.Color } = {}): void {
@@ -432,6 +434,7 @@ export class ToonFX {
 
   /** Radial anime speed lines around a world point. */
   speedLines(x: number, y: number, color = new THREE.Color(1, 1, 1), life = 0.26, inner = 0.55): void {
+    if (this.quiet) return;
     inner = 0.35 + inner;
     if (!this.camera) return;
     this._v.set(x, y, 0).project(this.camera);
@@ -451,6 +454,10 @@ export class ToonFX {
   }
 
   puff(x: number, y: number, count: number, spread: number, color = new THREE.Color(0xe8dccb), size = 0.22, up = 0.6): void {
+    if (this.quiet) {
+      this.soft?.(x, y, count, spread);
+      return;
+    }
     for (let i = 0; i < count; i++) {
       const p = this.puffs[this.puffNext];
       this.puffNext = (this.puffNext + 1) % PUFFS;
@@ -491,6 +498,7 @@ export class ToonFX {
   }
 
   crack(x: number, size = 1.6, life = 1.4): void {
+    if (this.quiet) return;
     const c = this.cracks.find((q) => q.life <= 0) ?? this.cracks[0];
     c.t = 0;
     c.life = life;
@@ -517,6 +525,7 @@ export class ToonFX {
   }
 
   rubble(x: number, y: number, count: number, speed = 3.5, color = new THREE.Color(0x6f655d)): void {
+    if (this.quiet) return;
     for (let i = 0; i < count; i++) {
       const k = this.dNext;
       this.dNext = (this.dNext + 1) % DEBRIS;

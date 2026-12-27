@@ -352,7 +352,8 @@ export class FighterAnimator {
   drawFacing = 0;
   private turnFrom = 0;
   private turnT = 99;
-  private key = '';
+  /** 'cine' while a cinematic poses the fighter. */
+  key = '';
   /** Mean pose of the captured idle loop (guard layering). */
   private idleMean: Float32Array | null = null;
   private layerTmp: Float32Array | null = null;
@@ -361,7 +362,7 @@ export class FighterAnimator {
   private lastX = 0;
   private init = false;
   private round = -1;
-  private lastReaction: Reaction = 'high';
+  lastReaction: Reaction = 'high';
   /** Second hit of a repeated move / alternating hit reactions (AnimSet.altMoves, motionAlt). */
   private alt = false;
   private lastMove = '';

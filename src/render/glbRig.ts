@@ -4,6 +4,9 @@
 // (world-space delta), after aligning the model's rest pose (T/A-pose) to the reference rest pose
 // (arms down). So all move clips, cinematics, intros and wins work unchanged on imported models.
 import * as THREE from 'three';
+import { NATIVE_REST, nativeClip } from './anims/native';
+import { NativeDriver, newPose, sampleNative } from './native';
+import { NativeAnimator, type NativeFrame } from './nativeAnimator';
 import { isPhone, limitTextures, texLimit } from './textureBudget';
 import { detectQuality } from './post';
 import { addOutline, INK, lookFor, pbrFrom, rimUniforms, toonFrom, type RimUniforms } from './cel';
@@ -226,6 +229,8 @@ interface MapEntry {
   alignedRest: THREE.Quaternion;
 }
 
+/** Frames since the last draw, set by the view (captures step the clock by hand); undefined = wall clock. */
+export const FADE_CLOCK: { frames?: number } = {};
 const _q = new THREE.Quaternion();
 const _q2 = new THREE.Quaternion();
 const _v2 = new THREE.Vector3();
@@ -302,6 +307,14 @@ export class GlbRig implements CharacterRig {
   /** S13 human shoulders: the clavicle bones (unmapped by the pose system) follow the upper arm like a real shoulder
    *  girdle - they lift when the arm rises past the horizontal (scapulohumeral rhythm) and slide forward on a reach. */
   private clav = new Map<THREE.Bone, 'L' | 'R'>();
+  /** D56: library clip for this frame (set by the view before apply); null = the pose pipeline drives the model. */
+  native: NativeFrame | null = null;
+  /** Extra turn of the whole body for native clips (rad, committed attack direction). */
+  nativeYaw = 0;
+  private driver: NativeDriver | null = null;
+  private fists: { bone: THREE.Object3D; q: THREE.Quaternion }[] = [];
+  private shown = { key: '', t: 1, len: 1, last: 0, from: new Map<THREE.Object3D, THREE.Quaternion>(), hip: new THREE.Vector3() };
+  private reachOf = new Map<unknown, number>();
   /** Set per frame by the view: hold planted feet where they touched down (standing still: idle, guard, crouch). */
   lock = false;
   private locks: { on: boolean; pos: THREE.Vector3; from: THREE.Vector3; t: number }[] = [];
@@ -415,6 +428,11 @@ export class GlbRig implements CharacterRig {
     const box2 = new THREE.Box3().setFromObject(this.model);
     this.fit.position.y = -box2.min.y;
     this.root.updateMatrixWorld(true);
+
+    if (NativeAnimator.supports(id)) {
+      this.driver = new NativeDriver(this.fit, NATIVE_REST);
+      this.fists = this.driver.hands(sampleNative(nativeClip('fighting-idle'), 0, true, true, newPose()));
+    }
 
     // ---- rest data (root has identity transform here)
     this.ref.apply(this.zero, 1);
@@ -541,6 +559,77 @@ export class GlbRig implements CharacterRig {
   }
 
   apply(p: Float32Array, facing: number): void {
+    const N = this.driver ? this.native : null;
+    if (N) this.applyNative(N, facing);
+    else {
+      this.fit.rotation.y = Math.PI / 2;
+      this.applyPose(p, facing);
+      // closed hands: the pose pipeline knows no fingers, the library's fighting fist does
+      for (const f of this.fists) f.bone.quaternion.copy(f.q);
+    }
+    if (this.driver) this.crossFade(N ? N.key : 'pose', N ? N.fade : 6);
+  }
+
+  /** A library clip straight onto the bones (render/native.ts): no reference pose, no spring, no foot IK. */
+  private applyNative(N: NativeFrame, facing: number): void {
+    const drv = this.driver!;
+    this.fit.rotation.y = Math.PI / 2 + this.nativeYaw;
+    this.root.scale.set(facing, 1, 1);
+    let shift = 0;
+    if (N.strike) {
+      let r = this.reachOf.get(N.strike);
+      if (r === undefined) {
+        // how far the striking fist/foot of this clip gets on this model
+        drv.apply(sampleNative(nativeClip(N.strike.clip), N.strike.hit, false, N.strike.mirror, newPose()));
+        r = drv.reach();
+        this.reachOf.set(N.strike, r);
+      }
+      shift = Math.max(-0.4, Math.min(0.45, N.want - r)) * N.weight;
+    }
+    drv.apply(N.pose, shift);
+    if (this.soles.length) {
+      this.root.updateMatrixWorld(true);
+      const sink = this.soleRest - this.soleHeight();
+      if (sink > 0.002) drv.lift(sink);
+    }
+    if (this.blinkMeshes.length) this.blink();
+  }
+
+  /** Every change of clip (native or not) fades on the bones from what was on screen; within a clip nothing is filtered. */
+  private crossFade(key: string, len: number): void {
+    const S = this.shown;
+    const now = performance.now();
+    const frames = FADE_CLOCK.frames ?? ((now - S.last) * 60) / 1000;
+    S.last = now;
+    if (key !== S.key) {
+      const cut = S.key === '';
+      S.key = key;
+      S.len = len;
+      S.t = cut ? len : 0;
+      for (const b of this.order) {
+        const q = S.from.get(b);
+        if (q) q.copy(this.onScreen.get(b) ?? b.quaternion);
+        else S.from.set(b, (this.onScreen.get(b) ?? b.quaternion).clone());
+      }
+      S.hip.copy(this.onScreenHip);
+    }
+    S.t += Math.min(4, frames);
+    if (S.t < S.len) {
+      const k = smooth01(S.t / S.len);
+      for (const b of this.order) b.quaternion.copy(_q.copy(S.from.get(b)!).slerp(b.quaternion, k));
+      this.hips.position.lerpVectors(S.hip, this.hips.position, k);
+    }
+    for (const b of this.order) {
+      const q = this.onScreen.get(b);
+      if (q) q.copy(b.quaternion);
+      else this.onScreen.set(b, b.quaternion.clone());
+    }
+    this.onScreenHip.copy(this.hips.position);
+  }
+  private onScreen = new Map<THREE.Object3D, THREE.Quaternion>();
+  private onScreenHip = new THREE.Vector3();
+
+  private applyPose(p: Float32Array, facing: number): void {
     const ref = this.ref;
     ref.apply(p, 1, false);
     // fist tightness per hand: relaxed curl in guard, a closed fist when the arm extends (strike contact)

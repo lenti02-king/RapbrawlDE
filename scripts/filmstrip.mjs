@@ -8,6 +8,7 @@ import { execSync } from 'node:child_process';
 
 const [, , fighter = 'jazeek', actions = 'walkF', every = '2', q = 'low', framesArg] = process.argv;
 const other = { jazeek: 'bonez', bonez: 'jazeek', volt: 'brick', brick: 'volt' }[fighter] ?? 'bonez';
+const opp = process.env.OPP ?? other;
 const base = process.env.BASE_URL ?? 'http://localhost:5173';
 const out = 'artifacts/film';
 const tag = process.env.TAG ?? '';
@@ -15,7 +16,7 @@ fs.mkdirSync(`${out}/tmp`, { recursive: true });
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
 page.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
-await page.goto(`${base}/?quick=${fighter},${other}&mode=training&q=${q}${process.env.EXTRA ?? ''}`, { timeout: 180000 });
+await page.goto(`${base}/?quick=${fighter},${opp}&mode=training&q=${q}${process.env.EXTRA ?? ''}`, { timeout: 180000 });
 page.setDefaultTimeout(180000);
 await page.waitForFunction(() => window.__rb?.runner?.state.phase === 'fight', null, { timeout: 600000 });
 await page.evaluate(() => {
@@ -56,7 +57,7 @@ for (const action of actions.split(',')) {
         r.sources[0].poll = () => [b, 0, b][k++] ?? 0;
       } else if (action.startsWith('seq:')) {
         // input script: F/B/U/D directions, l light, h heavy, g grab, _ neutral; "*n" repeats, "+" combines (F+l), "." separates
-        const map = { F: rb.IN.RIGHT, B: rb.IN.LEFT, U: rb.IN.UP, D: rb.IN.DOWN, l: rb.IN.LIGHT, h: rb.IN.HEAVY, g: rb.IN.GRAB, 1: rb.IN.S1, 2: rb.IN.S2, 3: rb.IN.S3, _: 0 };
+        const map = { F: rb.IN.RIGHT, B: rb.IN.LEFT, U: rb.IN.UP, D: rb.IN.DOWN, l: rb.IN.LIGHT, h: rb.IN.HEAVY, g: rb.IN.GRAB, 1: rb.IN.S1, 2: rb.IN.S2, 3: rb.IN.S3, W: rb.IN.UP, S: rb.IN.DOWN, _: 0 };
         const frames = [];
         for (const tok of action.slice(4).split('.')) {
           const [code, n] = tok.split('*');

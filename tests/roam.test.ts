@@ -91,6 +91,6 @@ describe('free roam', () => {
     }
     for (const inp of log) step(snap, inp);
     expect(hashState(snap)).toBe(hashState(s));
-    expect(turned).toBeGreaterThan(8000); // the bots really use the room
+    expect(turned).toBeGreaterThan(3500); // (walking pace since D56) the bots really use the room
   });
 });

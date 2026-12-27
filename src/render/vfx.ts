@@ -59,6 +59,8 @@ interface Ring {
   flat: boolean;
 }
 
+const SWEAT = new THREE.Color(0.8, 0.82, 0.85);
+
 export class VFX {
   readonly group = new THREE.Group();
   private mesh: THREE.Mesh;
@@ -79,6 +81,8 @@ export class VFX {
   private rings: Ring[] = [];
   private camera: THREE.Camera | null = null;
   timeScale = 1;
+  /** Realistic places (D56): no rings, sweat instead of glowing sparks, a small contact flash, soft dust. */
+  quiet = false;
 
   constructor() {
     const geo = new THREE.InstancedBufferGeometry();
@@ -159,6 +163,14 @@ export class VFX {
 
   /** Radial streak sparks. dir: -1/1 bias toward hit direction. */
   sparks(x: number, y: number, count: number, color: THREE.Color, speed: number, dir: number, spread = 1): void {
+    if (this.quiet) {
+      for (let i = 0; i < count * 0.6; i++) {
+        const a = (Math.random() * 2 - 1) * Math.PI * spread * 0.4 + (dir < 0 ? Math.PI : 0);
+        const sp = speed * (0.12 + Math.random() * 0.4);
+        this.emit(x, y, 0.25, Math.cos(a) * sp, Math.sin(a) * sp + 0.7, (Math.random() - 0.5) * sp * 0.6, SWEAT, 0.5, 0.012 + Math.random() * 0.014, 0.02, 0.25 + Math.random() * 0.25, 2, -7);
+      }
+      return;
+    }
     for (let i = 0; i < count; i++) {
       const a = (Math.random() * 2 - 1) * Math.PI * spread * 0.55 + (dir < 0 ? Math.PI : 0);
       const sp = speed * (0.4 + Math.random() * 0.9);
@@ -167,6 +179,7 @@ export class VFX {
   }
 
   flash(x: number, y: number, size: number, color: THREE.Color, life = 0.1): void {
+    if (this.quiet) size *= 0.5;
     this.emit(x, y, 0.4, 0, 0, 0, color, 1.8, size, 0, life, 0, 0);
   }
 
@@ -186,6 +199,7 @@ export class VFX {
   }
 
   ring(x: number, y: number, size: number, color: THREE.Color, life = 0.3, flat = false): void {
+    if (this.quiet) return;
     const r = this.rings.find((q) => q.life <= 0) ?? this.rings[0];
     r.life = life;
     r.max = life;

@@ -724,3 +724,15 @@ PO: the fighting moves were "Schrott", bodies overlap, motion "wie Strichmaennch
 - **Sim**: `BODY_GAP` 0.72 m between standing fighters (0.82 put every grab out of reach: 0 throws in bot matches); `WAKEUP` 14 -> 26 frames (a real get-up); the L-L-H box reaches
   1.2 m (high kick). These apply to every fighter.
 - **Effects**: in the photographed places no comic stars, smears or hearts on ordinary hits, body flash at 20 %.
+
+## D56 - Native clip playback instead of the 17-joint pose pipeline (S22)
+PO: "animationen sind katastrophal ... geglitcht und schwabbelig, die Haende verkrueppelt". Root cause, shown side by side
+(`/?lab=native`, scripts/natshot.mjs): the library clips are fine; our pipeline squeezed 66 bones into 17 joints (no
+fingers, no clavicles, one chest joint, limp ankles), sampled them as whole-degree Euler rows and ran a blend, a spring, foot IK and foot
+locks on top. Decision: `render/native.ts` drives the model's own bones from the clip (world rotation deltas on an aligned
+rest pose), `render/nativeAnimator.ts` maps fight states to clips, `GlbRig` cross-fades on the bones only when the clip
+changes. Strikes aim at the real distance to the opponent, so contact ends on the body. The old pipeline stays for moves
+without a clip (low kick, sweep, air, uppercut, flip, throws, specials, cinematics); its hands take the library's fist.
+Fighters: jazeek, jazeektoon, karat. `?native=0` = old pipeline (A/B). Walking pace 2.7/2.2 m/s (was a 3.7 m/s run on a walk
+cycle). Realistic places: no rings, speed lines, inked puffs, cracks; sweat and soft dust instead.
+Ripped Def Jam animations stay rejected, also as a base to modify, also from an own disc.
