@@ -42,7 +42,7 @@ export const RULES = {
   TIME_OVER_PAUSE: 60,
   STAGE_HALF: m(7.5),
   /** Free roam (D54): half side of the square arena, walking around at this share of the walk speed. */
-  ROAM_HALF: m(4.6),
+  ROAM_HALF: m(4),
   CIRCLE_PCT: 72,
   SIDESTEP: 16,
   SIDESTEP_SPEED: mps(4.6),

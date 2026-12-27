@@ -12,6 +12,7 @@ import { CourtyardArena } from './arenas/courtyard';
 import { PodcastArena } from './arenas/podcast';
 import { HinterhofArena, type ArenaLike } from './arenas/hinterhof';
 import { PaintedArena } from './arenas/painted';
+import { REAL_ARENAS, RealArena } from './arenas/real';
 import { detectQuality, type Look, PostFX, type Quality } from './post';
 import { CameraDirector, type CamShot } from './camera';
 import { buildCharacter, CHARACTER_VISUALS } from './characters';
@@ -107,7 +108,7 @@ export class GameView {
   readonly quality: Quality;
   readonly post: PostFX;
 
-  constructor(canvas: HTMLCanvasElement, arenaId = new URLSearchParams(location.search).get('arena') ?? 'podcast') {
+  constructor(canvas: HTMLCanvasElement, arenaId = new URLSearchParams(location.search).get('arena') ?? 'halle') {
     const coarse = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     // phones: up to 2x (S17: 1.5x left the fighters soft - "primitive Grafik"; 1.25x on low); never the full 3x of an
@@ -122,7 +123,8 @@ export class GameView {
     this.quality = detectQuality();
     this.renderer.shadowMap.enabled = this.quality !== 'low';
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    if (arenaId === 'club') this.arena = new Arena(this.scene);
+    if (REAL_ARENAS[arenaId]) this.arena = new RealArena(this.scene, arenaId, this.quality);
+    else if (arenaId === 'club') this.arena = new Arena(this.scene);
     else if (arenaId === 'toon') this.arena = new HinterhofArena(this.scene);
     else if (arenaId === 'podcast') this.arena = new PodcastArena(this.scene, this.renderer, this.quality);
     else if (arenaId === 'festival' || arenaId === 'bahnhof') this.arena = new PaintedArena(this.scene, arenaId, this.quality);

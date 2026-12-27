@@ -39,8 +39,16 @@ for (const f of fs.readdirSync('public/assets/arena/podcast')) {
   if (f.endsWith('.glb')) execSync(`node scripts/glb-to-json.mjs public/assets/arena/podcast/${f} ${path.join(arenaDir, f.replace(/\.glb$/, '.gltf.json'))}`, { stdio: 'inherit' });
   else fs.copyFileSync(path.join('public/assets/arena/podcast', f), path.join(arenaDir, f));
 }
+// all-round arenas (D54): photos + crowd as they are, props as .gltf.json
+const realDir = path.join(out, 'assets/arena/real');
+fs.mkdirSync(path.join(realDir, 'props'), { recursive: true });
+for (const f of fs.readdirSync('public/assets/arena/real')) if (f !== 'props') fs.copyFileSync(`public/assets/arena/real/${f}`, path.join(realDir, f));
+for (const f of fs.readdirSync('public/assets/arena/real/props')) {
+  fs.rmSync(path.join(realDir, 'props', f), { force: true });
+  execSync(`node scripts/glb-to-json.mjs public/assets/arena/real/props/${f} ${path.join(realDir, 'props', f.replace(/\.glb$/, '.gltf.json'))} --external-images`, { stdio: 'inherit' });
+}
 const big = [];
-for (const dir of ['assets/characters', 'assets/arena/podcast', 'assets/props', 'assets/arena/festival', 'assets/arena/bahnhof', '.'])
+for (const dir of ['assets/characters', 'assets/arena/podcast', 'assets/props', 'assets/arena/festival', 'assets/arena/bahnhof', 'assets/arena/real', 'assets/arena/real/props', '.'])
   for (const f of fs.readdirSync(path.join(out, dir))) {
     const st = fs.statSync(path.join(out, dir, f));
     if (st.isFile() && st.size > 15e6) big.push(`${dir}/${f} ${(st.size / 1e6).toFixed(1)} MB`);
@@ -99,7 +107,7 @@ const v2 = await page
 await page.waitForTimeout(1500);
 await page.screenshot({ path: path.join(out, 'artifact-check-v2.png') });
 // the arena (geometry + baked textures) must load too
-await page.goto(`http://localhost:${port}/rapbrawl.html?q=low&quick=jazeek,bonez&mode=training`, { timeout: 180000 });
+await page.goto(`http://localhost:${port}/rapbrawl.html?q=low&quick=jazeek,bonez&mode=training&arena=podcast`, { timeout: 180000 });
 const arenaOk = await page
   .waitForFunction(
     () => {
@@ -123,6 +131,28 @@ for (const a of ['festival', 'bahnhof']) {
         let n = 0;
         window.__rb?.view?.arena?.group?.traverse((o) => (n += o.isMesh && o.material?.map?.image ? 1 : 0));
         return n >= 2;
+      },
+      null,
+      { timeout: 240000 },
+    )
+    .then(() => true)
+    .catch(() => false);
+  await page.screenshot({ path: path.join(out, `artifact-check-${a}.png`) });
+}
+// the all-round arenas: photo, crowd and props
+const real = {};
+for (const a of ['halle', 'parkhaus', 'altstadt', 'deck']) {
+  await page.goto(`http://localhost:${port}/rapbrawl.html?q=low&quick=jazeek,bonez&mode=training&arena=${a}`, { timeout: 180000 });
+  real[a] = await page
+    .waitForFunction(
+      () => {
+        let crowd = 0, props = 0, photo = 0;
+        window.__rb?.view?.arena?.group?.traverse((o) => {
+          if (o.isInstancedMesh) crowd++;
+          else if (o.isMesh && o.material?.uniforms?.map?.value?.image) photo++;
+          else if (o.isMesh && o.material?.map?.image) props++;
+        });
+        return crowd >= 5 && props >= 5 && photo === 1;
       },
       null,
       { timeout: 240000 },
@@ -162,6 +192,11 @@ if (missingProps.length) {
 }
 if (!painted.festival || !painted.bahnhof) {
   console.error('FAIL: painted arenas did not load under the Artifact CSP', JSON.stringify(painted));
+  process.exit(1);
+}
+console.log('all-round arenas loaded under CSP:', JSON.stringify(real));
+if (Object.values(real).some((v) => !v)) {
+  console.error('FAIL: an all-round arena did not load under the Artifact CSP');
   process.exit(1);
 }
 if (missing.length) {

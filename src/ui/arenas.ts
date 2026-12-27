@@ -1,11 +1,10 @@
 // Arena catalogue for the arena select screen (ids match GameView's arena switch). Thumbnails are in-game renders
-// made by scripts/arena-thumbs.mjs. Locked entries are announced arenas without a scene yet.
-import PODCAST from './img/arena-podcast.jpg?inline';
-import TOON from './img/arena-toon.jpg?inline';
-import CLUB from './img/arena-club.jpg?inline';
-import COURT from './img/arena-courtyard.jpg?inline';
-import FESTIVAL from './img/arena-festival.jpg?inline';
-import BAHNHOF from './img/arena-bahnhof.jpg?inline';
+// made by scripts/arena-thumbs.mjs. Since D54 these are photographed all-round places (CC0, render/arenas/real.ts); the
+// older sets (podcast, festival, bahnhof, toon, club, courtyard) stay reachable with ?arena=<id>.
+import HALLE from './img/arena-halle.jpg?inline';
+import PARKHAUS from './img/arena-parkhaus.jpg?inline';
+import ALTSTADT from './img/arena-altstadt.jpg?inline';
+import DECK from './img/arena-deck.jpg?inline';
 
 export interface ArenaInfo {
   id: string;
@@ -21,71 +20,49 @@ export interface ArenaInfo {
 
 export const ARENAS: ArenaInfo[] = [
   {
-    id: 'festival',
-    name: 'FESTIVAL-BÜHNE',
-    district: 'OPEN AIR · BAGGERSEE',
-    desc: 'Sonnenuntergang zwischen den alten Riesenbaggern: Main Stage, CO2-Kanonen, Lichtkegel – und vorne eskaliert der Moshpit.',
-    time: 'SONNENUNTERGANG',
-    mood: 'FESTIVAL',
-    crowd: 'MOSHPIT',
-    img: FESTIVAL,
+    id: 'halle',
+    name: 'LAGERHALLE',
+    district: 'INDUSTRIEGEBIET · TOR 7',
+    desc: 'Leere Halle, kalter Beton, brennende Tonne. Die Betonblöcke sind der Ring, der Rest steht drumherum und schreit.',
+    time: 'NACHT',
+    mood: 'UNTERGRUND',
+    crowd: 'DICHT GEDRÄNGT',
+    img: HALLE,
   },
   {
-    id: 'bahnhof',
-    name: 'BAHNHOFSVIERTEL',
-    district: 'FRANKFURT · 069',
-    desc: 'Nasser Asphalt, Neon, Kiosk an der Ecke. Die Rockergang vor der Bar schaut ganz genau zu, wer hier steht.',
+    id: 'parkhaus',
+    name: 'TIEFGARAGE',
+    district: 'PARKEBENE · U2',
+    desc: 'Neonröhren, gelbe Pfeiler, der Bass kommt aus der Boombox. Hier unten hört dich oben keiner.',
     time: 'NACHT',
+    mood: 'ILLEGAL',
+    crowd: 'DIE CREW',
+    img: PARKHAUS,
+  },
+  {
+    id: 'altstadt',
+    name: 'HINTERGASSE',
+    district: 'ALTSTADT · KOPFSTEIN',
+    desc: 'Laternenlicht auf nassem Kopfstein, Tags an der Wand, geparkte Autos. Die Gasse ist schmal, also geht keiner weg.',
+    time: '2 UHR',
     mood: 'GEFÄHRLICH',
-    crowd: 'ROCKER',
-    img: BAHNHOF,
+    crowd: 'NACHBARSCHAFT',
+    img: ALTSTADT,
   },
   {
-    id: 'podcast',
-    name: 'BLOCK BEATS STUDIO',
-    district: 'STUDIO · BLOCK 1',
-    desc: 'Der Podcast, in dem Beef entsteht – und geklärt wird. Mikros an, Kamera läuft, die Couch hat schon Schlimmeres gesehen.',
-    time: 'NACHT',
-    mood: 'ON AIR',
-    crowd: 'LIVESTREAM',
-    img: PODCAST,
+    id: 'deck',
+    name: 'PARKDECK',
+    district: 'OBERSTES DECK',
+    desc: 'Abendrot über der Stadt, Flutlicht auf dem Asphalt. Ganz oben ist Platz für genau einen.',
+    time: 'SONNENUNTERGANG',
+    mood: 'OPEN AIR',
+    crowd: 'DAS VIERTEL',
+    img: DECK,
   },
-  {
-    id: 'toon',
-    name: 'HINTERHOF-BÜHNE',
-    district: 'HINTERHOF · BLOCK 3',
-    desc: 'Blockparty zwischen Boxentürmen und bunten Kisten. Die ganze Nachbarschaft hängt aus den Fenstern und filmt mit.',
-    time: 'ABEND',
-    mood: 'BLOCKPARTY',
-    crowd: 'NACHBARN',
-    img: TOON,
-  },
-  {
-    id: 'club',
-    name: 'NEON KELLER',
-    district: 'KELLER · BLOCK 5',
-    desc: 'Bass bis in die Knochen, LED-Wand, Nebel. Hier unten wird jeder Drop zum Finisher.',
-    time: '3 UHR',
-    mood: 'RAVE',
-    crowd: 'AUSVERKAUFT',
-    img: CLUB,
-  },
-  {
-    id: 'courtyard',
-    name: 'STREET COURT',
-    district: 'KÄFIG · BLOCK 9',
-    desc: 'Basketballkäfig unterm Hallendach, Soundsystem auf der Bühne, Asphalt mit Geschichte.',
-    time: 'NACHT',
-    mood: 'ROH',
-    crowd: 'STREET',
-    img: COURT,
-  },
-  { id: 'roof', name: 'DACHTERRASSE', district: 'BALD', desc: 'Skyline-Kampf über den Dächern. Kommt in Saison 2.', time: '?', mood: '?', crowd: '?', img: TOON, locked: true },
-  { id: 'ubahn', name: 'U-BAHN', district: 'BALD', desc: 'Letzte Bahn, keine Regeln. Kommt in Saison 2.', time: '?', mood: '?', crowd: '?', img: CLUB, locked: true },
 ];
 
 /** All-round arenas that can be fought in with free movement (D54). */
-export const ROAM_ARENAS = new Set<string>([]);
+export const ROAM_ARENAS = new Set<string>(['halle', 'parkhaus', 'altstadt', 'deck']);
 
 export function arenaInfo(id: string): ArenaInfo {
   return ARENAS.find((a) => a.id === id && !a.locked) ?? ARENAS[0];

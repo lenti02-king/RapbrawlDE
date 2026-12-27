@@ -79,15 +79,15 @@ const sim = (page) =>
   check((await page.textContent('.cs-name.p1')).includes('BONEZ') && (await page.isVisible('.mm-figures')), 'fighter select shows the chosen P1 fighter big on the left');
   await page.click('[data-ready]');
   await page.waitForSelector('.st-arena');
-  await page.click('[data-item="club"]');
-  await page.waitForSelector('.as-tile.on[data-item="club"]');
+  await page.click('[data-item="parkhaus"]');
+  await page.waitForSelector('.as-tile.on[data-item="parkhaus"]');
   await page.screenshot({ path: `${out}/d05b_arena.png` });
   await page.click('[data-ok]');
   await page.waitForSelector('.st-loading');
   await page.screenshot({ path: `${out}/d05c_loading.png` });
   await page.waitForFunction(() => window.__rb.mode === 'cpu', null, { timeout: 60000 });
   // vs CPU: the player's pick and the CPU's pick are drawn; the drawn arena must be the one that is built
-  check(await page.evaluate(() => window.__rb.viewArena === window.__rb.sel.arena && ['festival', 'bahnhof', 'podcast', 'toon', 'club', 'courtyard'].includes(window.__rb.sel.arena)), 'drawn arena is used for the match');
+  check(await page.evaluate(() => window.__rb.viewArena === window.__rb.sel.arena && ['halle', 'parkhaus', 'altstadt', 'deck'].includes(window.__rb.sel.arena)), 'drawn arena is used for the match');
   let s = await sim(page);
   check(JSON.stringify(s.f[0].loadout) === JSON.stringify(['bon_croc', 'bon_smoke', 'bon_team']), `chosen deck reaches the match (${s.f[0].loadout})`);
   check(await page.evaluate(() => window.__vsSeen), 'VS intro is shown at match start');

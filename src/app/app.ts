@@ -169,7 +169,7 @@ function rankPct(p: Profile): number {
 }
 
 /** Hometowns on the character-select ribbon (from the PO's master design). */
-const BIG_ARENAS = new Set(['festival', 'bahnhof', 'podcast', 'toon', 'club', 'courtyard']);
+const BIG_ARENAS = new Set(['halle', 'parkhaus', 'altstadt', 'deck']);
 
 type MenuMode = 'quick' | 'ranked' | 'friend' | 'local' | 'training' | 'koop';
 /** Stored menu mode (older saves used 'online' for the friend room code). */
@@ -262,7 +262,7 @@ export class App {
       loadouts: (saved.loadouts as [string[], string[]]) ?? [[], []],
       level: saved.level && saved.level in BOT_LEVELS ? saved.level : 'normal',
       mode: saved.mode && saved.mode in MODE_DE ? saved.mode : 'cpu',
-      arena: params.get('arena') ?? (ARENAS.some((a) => a.id === saved.arena && !a.locked) ? saved.arena! : 'podcast'),
+      arena: params.get('arena') ?? (ARENAS.some((a) => a.id === saved.arena && !a.locked) ? saved.arena! : 'halle'),
     };
     for (let i = 0; i < 2; i++) {
       if (!ROSTER.includes(this.sel.fighters[i])) this.sel.fighters[i] = ROSTER[i] ?? ROSTER[0];
@@ -1597,6 +1597,8 @@ export class App {
            ${seg('quality', q, [['auto', 'AUTO'], ['low', 'NIEDRIG'], ['medium', 'MITTEL'], ['high', 'HOCH']])}</div>
          <div class="panel setrow"><div><div class="sname">TOUCH-STEUERUNG</div><div class="sdesc">Virtueller Stick und Tasten auf dem Bildschirm.</div></div>
            ${seg('touch', touch, [['auto', 'AUTO'], ['on', 'AN'], ['off', 'AUS']])}</div>
+         <div class="panel setrow"><div><div class="sname">BEWEGUNG</div><div class="sdesc">Frei: um den Gegner herumlaufen. Seitlich: klassisch von links nach rechts.</div></div>
+           ${seg('move', store.get<string>('move', 'free'), [['free', 'FREI'], ['side', 'SEITLICH']])}</div>
          <div class="panel setrow"><div><div class="sname">TON</div><div class="sdesc">Effekte und Musik.</div></div>${sw('sound', !this.audio.muted)}</div>
          <div class="panel setrow"><div><div class="sname">VIBRATION</div><div class="sdesc">Kurzes Rütteln bei Treffern (Handy).</div></div>${sw('vibrate', store.get('vibrate', true))}</div>
          <div class="panel setrow"><div><div class="sname">BLITZEFFEKTE</div><div class="sdesc">Kurze Farbumkehr bei Kontern, Signature und K.O. Aus = augenschonender.</div></div>${sw('flashes', store.get('flashes', true))}</div>
