@@ -1,7 +1,7 @@
 // CPU opponent. An InputSource that reads the game state (with a human-like
 // reaction delay) and outputs inputs. Not part of the deterministic sim, but it
 // uses its own seeded RNG so bot-vs-bot tests are reproducible.
-import { RULES } from '../core/sim';
+import { RULES, stageBounds } from '../core/sim';
 import { IN } from '../core/input';
 import { getCard, getFighter, getMove } from '../core/registry';
 import type { FighterState, GameState } from '../core/state';
@@ -67,7 +67,39 @@ export class Bot implements InputSource {
     return this.rnd() < p;
   }
 
+  /** Free roam: which way it walks around the opponent right now, and for how long. */
+  private orbit = { dir: 0, t: 0 };
+
   poll(s: GameState, idx: number): number {
+    let bits = this.think(s, idx);
+    if (!s.config.roam) return bits;
+    // the plans are written for the side view: up = jump, down = duck
+    if (bits & IN.UP) bits = (bits & ~IN.UP) | IN.JUMP;
+    if (bits & IN.DOWN) bits = (bits & ~IN.DOWN) | IN.DUCK;
+    if (s.phase !== 'fight' || this.dummy !== 'cpu') return bits;
+    const me = s.fighters[idx];
+    const op = s.fighters[1 - idx];
+    const O = this.orbit;
+    const near = Math.abs(op.x - me.x) < 32000;
+    // step off the line of a slow attack it has seen coming
+    const seen = this.hist[Math.max(0, this.hist.length - 1 - this.level.reaction)];
+    if (near && O.t > -20 && seen?.state === 'move' && seen.mf === 1 && isActionableish(me) && this.chance(this.level.guard * 0.3)) {
+      const d = this.chance(0.5) ? IN.UP : IN.DOWN;
+      this.plan = [{ bits: 0, frames: 14 }];
+      this.hop = [d, 0, d];
+    }
+    if (this.hop.length) return this.hop.shift()!;
+    if (--O.t <= -30) {
+      O.dir = this.chance(0.6) ? (this.chance(0.5) ? -1 : 1) : 0;
+      O.t = 20 + Math.floor(this.rnd() * 50);
+    }
+    // circling also covers the last meters of the approach, so it does not walk up in a straight line
+    if (O.t > 0 && O.dir && near && !(bits & (IN.BLOCK | IN.JUMP | IN.DUCK | IN.CHARGE))) bits |= O.dir < 0 ? IN.UP : IN.DOWN;
+    return bits;
+  }
+  private hop: number[] = [];
+
+  private think(s: GameState, idx: number): number {
     const me = s.fighters[idx];
     const op = s.fighters[1 - idx];
     this.hist.push({ state: op.state, move: op.move, mf: op.mf, x: op.x, y: op.y, vy: op.vy });
@@ -194,7 +226,8 @@ export class Bot implements InputSource {
       if (ctr >= 0 && this.chance(this.level.meterUse * 0.35)) return useCard(ctr, 30);
     }
     // cornered: escape through the opponent
-    const wallDist = 75000 - Math.abs(me.x);
+    const [wallLo, wallHi] = stageBounds(s, 0);
+    const wallDist = Math.min(me.x - wallLo, wallHi - me.x);
     if (wallDist < 9000 && dist < 1.6) {
       const esc = ready((c) => c.ai === 'escape');
       if (esc >= 0 && this.chance(this.level.meterUse * 0.5)) return useCard(esc, 20);
@@ -303,5 +336,5 @@ function slotBit(i: number): number {
 }
 
 function isActionableish(f: FighterState): boolean {
-  return f.state === 'idle' || f.state === 'walkF' || f.state === 'walkB' || f.state === 'crouch' || f.state === 'guard' || f.state === 'blockstun';
+  return f.state === 'idle' || f.state === 'walkF' || f.state === 'walkB' || f.state === 'circle' || f.state === 'crouch' || f.state === 'guard' || f.state === 'blockstun';
 }

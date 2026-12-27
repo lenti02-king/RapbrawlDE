@@ -8,7 +8,7 @@
 import type { Box, CardDef, HitDef, MoveDef } from './defs';
 import type { SimEvent } from './events';
 import { B_GRAB, B_HEAVY, B_LIGHT, B_S1, BUFFERED, IN } from './input';
-import { clamp, iabs, idiv, m, rngNext } from './math';
+import { clamp, iabs, icos, idiv, isin, m, mps, RAD, rngNext, sgn, TRIG, wrapAng } from './math';
 import { getCard, getFighter, getMove } from './registry';
 import {
   createFighter,
@@ -41,6 +41,13 @@ export const RULES = {
   ROUND_OVER: 120,
   TIME_OVER_PAUSE: 60,
   STAGE_HALF: m(7.5),
+  /** Free roam (D54): half side of the square arena, walking around at this share of the walk speed. */
+  ROAM_HALF: m(4.6),
+  CIRCLE_PCT: 72,
+  SIDESTEP: 16,
+  SIDESTEP_SPEED: mps(4.6),
+  /** An attack misses when its target stands further than this beside the attack's line. */
+  LATERAL: m(0.42),
   SCREEN_HALF: m(2.9),
   PROX_GUARD: m(2.4),
   TECH_WINDOW: 10,
@@ -109,6 +116,7 @@ export function defaultConfig(partial: Partial<MatchConfig> = {}): MatchConfig {
     roundFrames: partial.roundFrames ?? ROUND_SECONDS * 60,
     training: partial.training ?? false,
     seed: partial.seed ?? 0x9e3779b9,
+    roam: partial.roam ?? false,
   };
 }
 
@@ -130,6 +138,9 @@ export function createMatch(config: MatchConfig): GameState {
     cine: null,
     slowmo: 0,
     camX: 0,
+    ang: 0,
+    ox: 0,
+    oz: 0,
     rng: config.seed >>> 0 || 1,
     roundWinner: -1,
     matchWinner: -1,
@@ -157,6 +168,9 @@ function resetRound(s: GameState): void {
   s.cine = null;
   s.slowmo = 0;
   s.camX = 0;
+  s.ang = 0;
+  s.ox = 0;
+  s.oz = 0;
   s.roundWinner = -1;
   s.duel = null;
   s.duelCd = 0;
@@ -178,8 +192,8 @@ function resetRound(s: GameState): void {
 export function step(s: GameState, inputs: readonly number[]): SimEvent[] {
   const ev: SimEvent[] = [];
   s.frame++;
-  readInput(s.fighters[0], inputs[0] | 0);
-  readInput(s.fighters[1], inputs[1] | 0);
+  readInput(s, s.fighters[0], inputs[0] | 0);
+  readInput(s, s.fighters[1], inputs[1] | 0);
   switch (s.phase) {
     case 'intro':
       stepIntro(s, ev);
@@ -356,7 +370,10 @@ function startFatality(s: GameState, w: FighterState, l: FighterState, ev: SimEv
   setState(l, 'cineDef');
   // stage the finisher in the middle of the screen, close range
   const room = m(2.2);
-  w.x = clamp(w.x, -RULES.STAGE_HALF + room, RULES.STAGE_HALF - room);
+  const [lo, hi] = stageBounds(s, 0);
+  w.x = clamp(w.x, Math.min(lo + room, idiv(lo + hi, 2)), Math.max(hi - room, idiv(lo + hi, 2)));
+  w.aim = 0;
+  l.aim = 0;
   w.facing = l.x >= w.x ? 1 : -1;
   l.x = w.x + w.facing * m(1.1);
   l.facing = -w.facing;
@@ -418,7 +435,8 @@ function stepFinish(s: GameState, ev: SimEvent[]): void {
   const gap = iabs(l.x - w.x);
   if (held(w, fwdBit(w)) && gap > m(0.9)) w.x += def.walkF * w.facing;
   else if (held(w, backBit(w))) w.x -= def.walkB * w.facing;
-  w.x = clamp(w.x, -RULES.STAGE_HALF + def.pushHalf, RULES.STAGE_HALF - def.pushHalf);
+  const [lo, hi] = stageBounds(s, def.pushHalf);
+  w.x = clamp(w.x, lo, hi);
   if (press && s.phaseFrame > 20 && iabs(l.x - w.x) <= RULES.FATAL_RANGE) {
     // card played in range: the minigame starts (three buttons from the sim's RNG)
     const seq: number[] = [];
@@ -488,8 +506,26 @@ export function sanitizeInput(bits: number): number {
   return bits;
 }
 
-function readInput(f: FighterState, bits: number): void {
+/** Free roam: up/down become the walk around the opponent, the JUMP/DUCK buttons take over their old meaning. */
+function roamInput(f: FighterState, bits: number): number {
+  const side = bits & IN.UP ? -1 : bits & IN.DOWN ? 1 : 0;
+  if (side !== 0 && side !== f.side) {
+    // double tap = quick sidestep
+    if (f.tapS > 0 && f.tapSDir === side) f.tapS = -RULES.DASH_REQ_WINDOW;
+    else f.tapS = RULES.DASH_TAP_WINDOW;
+    f.tapSDir = side;
+  }
+  f.side = side;
+  bits &= ~(IN.UP | IN.DOWN);
+  if (bits & IN.JUMP) bits |= IN.UP;
+  else if (bits & IN.DUCK) bits |= IN.DOWN;
+  return bits;
+}
+
+function readInput(s: GameState, f: FighterState, bits: number): void {
   bits = sanitizeInput(bits);
+  if (s.config.roam) bits = roamInput(f, bits);
+  bits &= ~(IN.JUMP | IN.DUCK);
   f.prevInput = f.input;
   f.input = bits;
   const edge = bits & ~f.prevInput;
@@ -525,6 +561,7 @@ function tickBuffers(f: FighterState): void {
   if (f.pbPunish > 0) f.pbPunish--;
   if (f.tapL > 0) f.tapL--;
   if (f.tapR > 0) f.tapR--;
+  if (f.tapS !== 0) f.tapS -= sgn(f.tapS);
   if (f.dashReqT > 0 && --f.dashReqT === 0) f.dashReq = 0;
 }
 
@@ -553,6 +590,7 @@ const NEUTRAL_STATES: ReadonlySet<FighterStateName> = new Set([
   'walkB',
   'crouch',
   'guard',
+  'circle',
 ]);
 export const isNeutral = (st: FighterStateName): boolean => NEUTRAL_STATES.has(st);
 
@@ -650,7 +688,7 @@ function timers(s: GameState, f: FighterState, o: FighterState, ev: SimEvent[]):
     case 'wallSplat':
       // peel off the wall and drop (lands in a knockdown)
       if (--f.timer <= 0) {
-        const side = f.x > 0 ? 1 : -1;
+        const side = -f.facing; // the splat faces away from the wall
         setState(f, 'juggle');
         f.vx = -side * 90;
         f.vy = 0;
@@ -671,6 +709,7 @@ function timers(s: GameState, f: FighterState, o: FighterState, ev: SimEvent[]):
       return;
     case 'dashF':
     case 'dashB':
+    case 'sidestep':
       if (--f.timer <= 0) toNeutral(f);
       return;
     case 'charge':
@@ -753,6 +792,15 @@ function think(s: GameState, f: FighterState, o: FighterState, ev: SimEvent[]): 
     ev.push({ t: 'dash', p: f.idx, forward });
     return;
   }
+  if (f.tapS < 0) {
+    // free roam: a double tap up/down hops around the opponent
+    f.tapS = 0;
+    setState(f, 'sidestep', RULES.SIDESTEP);
+    f.jumpDir = f.tapSDir;
+    f.vx = 0;
+    ev.push({ t: 'dash', p: f.idx, forward: true });
+    return;
+  }
   if (held(f, IN.UP)) {
     setState(f, 'jumpSquat', def.jumpSquat);
     f.vx = 0;
@@ -773,6 +821,7 @@ function think(s: GameState, f: FighterState, o: FighterState, ev: SimEvent[]): 
   else if (down) next = 'crouch';
   else if (fwd) next = 'walkF';
   else if (back) next = 'walkB';
+  else if (f.side !== 0) next = 'circle';
   else next = 'idle';
   if (next !== f.state) setState(f, next);
   f.crouching = down;
@@ -909,6 +958,8 @@ function physics(s: GameState, f: FighterState, ev: SimEvent[]): void {
     case 'intro':
     case 'win':
     case 'charge':
+    case 'circle':
+    case 'sidestep':
       f.vx = 0;
       break;
     case 'walkF':
@@ -959,6 +1010,7 @@ function physics(s: GameState, f: FighterState, ev: SimEvent[]): void {
     default:
       break;
   }
+  if (s.config.roam) roamMove(s, f);
   f.x += f.vx + f.push;
   if (f.push !== 0) {
     f.push = idiv(f.push * 80, 100);
@@ -973,6 +1025,87 @@ function physics(s: GameState, f: FighterState, ev: SimEvent[]): void {
       land(s, f, ev);
     }
   }
+}
+
+// ---------------------------------------------------------------------------
+// Free roam (D54): two fighters always stand on one line. The combat rules run on that line (x) exactly as in the
+// side view, while the line itself turns and travels through the arena: arena point = (ox, oz) + x * (cos, sin).
+// ---------------------------------------------------------------------------
+
+/** Arena position (sim units) of a point on the fight axis. */
+export function arenaPoint(s: GameState, x: number): [number, number] {
+  return [s.ox + idiv(x * icos(s.ang), TRIG), s.oz + idiv(x * isin(s.ang), TRIG)];
+}
+
+/** Attacks, jumps and reactions keep their direction in the arena; everyone else turns with the opponent. */
+function committed(f: FighterState): boolean {
+  return f.state === 'move' || f.y > 0 || f.state === 'dashF' || f.state === 'dashB';
+}
+
+/** Turn the fight axis around the point `pivot` on it (the fighter who stands still). */
+function rotateAxis(s: GameState, pivot: number, da: number): void {
+  if (da === 0) return;
+  const [px, pz] = arenaPoint(s, pivot);
+  s.ang = wrapAng(s.ang + da);
+  s.ox = px - idiv(pivot * icos(s.ang), TRIG);
+  s.oz = pz - idiv(pivot * isin(s.ang), TRIG);
+  for (const f of s.fighters) if (committed(f)) f.aim = wrapAng(f.aim - da);
+  for (const p of s.projectiles) {
+    p.z -= idiv((p.x - pivot) * da, RAD);
+    p.aim = wrapAng(p.aim - da);
+  }
+}
+
+/** Sideways part of a fighter's own movement: walking around, sidestep, and lunges that miss their line. */
+function roamMove(s: GameState, f: FighterState): void {
+  const o = s.fighters[1 - f.idx];
+  const def = getFighter(f.def);
+  let v = 0; // toward the camera
+  if (f.state === 'circle') v = f.side * idiv(def.walkF * RULES.CIRCLE_PCT, 100);
+  else if (f.state === 'walkF' || f.state === 'walkB') {
+    if (f.side !== 0) {
+      // diagonal: both parts at ~70 %
+      v = f.side * idiv(def.walkF * 60, 100);
+      f.vx = idiv(f.vx * 70, 100);
+    }
+  } else if (f.state === 'sidestep') {
+    const t = f.timer * 3 < RULES.SIDESTEP ? idiv(RULES.SIDESTEP_SPEED, 3) : RULES.SIDESTEP_SPEED;
+    v = f.jumpDir * t;
+  } else if (f.aim !== 0 && f.vx !== 0) {
+    v = idiv(f.vx * isin(f.aim), TRIG);
+    f.vx = idiv(f.vx * icos(f.aim), TRIG);
+  }
+  if (v === 0) return;
+  const r = f.x - o.x;
+  if (r === 0) return;
+  rotateAxis(s, o.x, idiv(v * RAD, r > 0 ? Math.max(r, m(0.6)) : Math.min(r, -m(0.6))));
+}
+
+/** Stretch of the fight axis inside the arena for a body of this half width. */
+export function stageBounds(s: GameState, half: number): [number, number] {
+  if (!s.config.roam) return [-RULES.STAGE_HALF + half, RULES.STAGE_HALF - half];
+  const h = RULES.ROAM_HALF - half;
+  let lo = -m(1000);
+  let hi = m(1000);
+  for (const [o, d] of [
+    [s.ox, icos(s.ang)],
+    [s.oz, isin(s.ang)],
+  ]) {
+    if (iabs(d) < 48) continue;
+    const a = idiv((-h - o) * TRIG, d);
+    const b = idiv((h - o) * TRIG, d);
+    lo = Math.max(lo, Math.min(a, b));
+    hi = Math.min(hi, Math.max(a, b));
+  }
+  if (lo > hi) lo = hi = idiv(lo + hi, 2);
+  return [lo, hi];
+}
+
+/** Does an attack along the attacker's committed direction pass the target sideways? */
+function sidestepped(s: GameState, f: FighterState, o: FighterState): boolean {
+  if (!s.config.roam || f.aim === 0) return false;
+  if (icos(f.aim) <= 0) return true;
+  return iabs(idiv((o.x - f.x) * isin(f.aim), TRIG)) > RULES.LATERAL;
 }
 
 function land(_s: GameState, f: FighterState, ev: SimEvent[]): void {
@@ -1028,9 +1161,8 @@ function resolvePush(s: GameState): void {
   const camLo = s.camX - RULES.SCREEN_HALF;
   const camHi = s.camX + RULES.SCREEN_HALF;
   const clampF = (f: FighterState, half: number) => {
-    const l = Math.max(-RULES.STAGE_HALF + half, camLo);
-    const h = Math.min(RULES.STAGE_HALF - half, camHi);
-    f.x = clamp(f.x, l, h);
+    const [lo, hi] = stageBounds(s, half);
+    f.x = clamp(f.x, Math.max(lo, camLo), Math.min(hi, camHi));
   };
   clampF(a, da.pushHalf);
   clampF(b, db.pushHalf);
@@ -1056,7 +1188,8 @@ function resolvePush(s: GameState): void {
   const dist2 = iabs(a.x - b.x);
   if (dist2 < minDist) {
     const rest = minDist - dist2;
-    const aAtWall = side < 0 ? a.x <= Math.max(-RULES.STAGE_HALF + da.pushHalf, camLo) : a.x >= Math.min(RULES.STAGE_HALF - da.pushHalf, camHi);
+    const [lo, hi] = stageBounds(s, da.pushHalf);
+    const aAtWall = side < 0 ? a.x <= Math.max(lo, camLo) : a.x >= Math.min(hi, camHi);
     if (aAtWall) b.x -= side * rest;
     else a.x += side * rest;
     clampF(a, da.pushHalf);
@@ -1070,18 +1203,22 @@ function updateFacing(s: GameState): void {
     [a, b],
     [b, a],
   ] as const) {
+    // the body turns back onto the opponent as soon as the fighter is free again
+    if (f.aim !== 0 && !committed(f)) f.aim = iabs(f.aim) < 200 ? 0 : idiv(f.aim * 3, 4);
     if (f.y > 0) continue;
     if (!(isNeutral(f.state) || f.state === 'land' || f.state === 'jumpSquat' || f.state === 'wakeup' || f.state === 'knockdown'))
       continue;
+    const was = f.facing;
     if (o.x > f.x) f.facing = 1;
     else if (o.x < f.x) f.facing = -1;
+    if (f.facing !== was) f.aim = 0;
   }
 }
 
 function updateCamera(s: GameState): void {
   const [a, b] = s.fighters;
   const mid = idiv(a.x + b.x, 2);
-  s.camX = clamp(mid, -RULES.STAGE_HALF + RULES.SCREEN_HALF, RULES.STAGE_HALF - RULES.SCREEN_HALF);
+  s.camX = s.config.roam ? mid : clamp(mid, -RULES.STAGE_HALF + RULES.SCREEN_HALF, RULES.STAGE_HALF - RULES.SCREEN_HALF);
 }
 
 // ---------------------------------------------------------------------------
@@ -1104,6 +1241,8 @@ function spawnProjectile(s: GameState, f: FighterState, mv: MoveDef, ev: SimEven
     alive: true,
     hitsLeft: pd.hits ?? 1,
     cool: 0,
+    z: 0,
+    aim: pd.target ? 0 : f.aim,
   };
   s.projectiles.push(p);
   ev.push({ t: 'projectile', p: f.idx, id: p.id, kind: p.kind });
@@ -1130,8 +1269,10 @@ function updateProjectiles(s: GameState, ev: SimEvent[]): void {
       }
     }
     p.x += dir * pd.speed;
+    if (p.aim !== 0) p.z += idiv(dir * pd.speed * isin(p.aim), TRIG);
+    const [stageLo, stageHi] = stageBounds(s, -m(1));
     // off stage only counts in the direction of travel: the car starts BEHIND its owner (possibly past the wall)
-    if (p.age > pd.life || (iabs(p.x) > RULES.STAGE_HALF + m(1) && Math.sign(p.x) === dir)) {
+    if (p.age > pd.life || (dir > 0 ? p.x > stageHi : p.x < stageLo)) {
       p.alive = false;
       ev.push({ t: 'projectileEnd', id: p.id, x: p.x, y: p.y });
     }
@@ -1249,8 +1390,8 @@ function throwBoxes(o: FighterState): WBox[] {
 
 function collide(s: GameState, ev: SimEvent[], frozen: boolean[]): void {
   const [a, b] = s.fighters;
-  const ca = frozen[0] ? null : findHit(a, b);
-  const cb = frozen[1] ? null : findHit(b, a);
+  const ca = frozen[0] || sidestepped(s, a, b) ? null : findHit(a, b);
+  const cb = frozen[1] || sidestepped(s, b, a) ? null : findHit(b, a);
   let hits = [ca, cb].filter((c): c is HitCandidate => c !== null);
   // validate throws now (whiffed throws simply don't count)
   hits = hits.filter((c) => !(c.hit.throw || c.hit.grabLike) || throwable(c.def));
@@ -1286,6 +1427,7 @@ function collide(s: GameState, ev: SimEvent[], frozen: boolean[]): void {
     if (s.cine || !p.alive || projDef(s, p).barrier || p.cool > 0 || p.age < (projDef(s, p).armAt ?? 0)) continue;
     const target = s.fighters[1 - p.owner];
     const pb = projectileBox(s, p);
+    if (iabs(p.z) > RULES.LATERAL + projDef(s, p).half.w) continue;
     if (hurtboxes(target).some((hb) => overlaps(pb, hb))) phits.push(p);
   }
   const ptrade = phits.some((p) => phits.some((q) => q.owner !== p.owner));
@@ -1330,6 +1472,8 @@ function throwable(d: FighterState): boolean {
     case 'land':
     case 'dashF':
     case 'charge':
+    case 'circle':
+    case 'sidestep':
       return true;
     case 'dashB':
       return d.sf > 3;
@@ -1374,7 +1518,7 @@ function isInvulnerable(d: FighterState, h: HitDef): boolean {
   }
 }
 
-const BLOCK_STATES: ReadonlySet<FighterStateName> = new Set(['idle', 'walkB', 'crouch', 'guard', 'blockstun']);
+const BLOCK_STATES: ReadonlySet<FighterStateName> = new Set(['idle', 'walkB', 'crouch', 'guard', 'blockstun', 'circle']);
 
 function blockStance(d: FighterState, fromX: number): 'stand' | 'crouch' | null {
   if (!BLOCK_STATES.has(d.state) || d.y > 0) return null;
@@ -1393,8 +1537,9 @@ export function comboScale(hitNumber: number): number {
 
 function distToWall(s: GameState, f: FighterState, dir: number): number {
   const half = getFighter(f.def).pushHalf;
-  if (dir > 0) return Math.min(RULES.STAGE_HALF - half, s.camX + RULES.SCREEN_HALF) - f.x;
-  return f.x - Math.max(-RULES.STAGE_HALF + half, s.camX - RULES.SCREEN_HALF);
+  const [lo, hi] = stageBounds(s, half);
+  if (dir > 0) return Math.min(hi, s.camX + RULES.SCREEN_HALF) - f.x;
+  return f.x - Math.max(lo, s.camX - RULES.SCREEN_HALF);
 }
 
 function applyHit(
@@ -1606,6 +1751,8 @@ function startThrow(atk: FighterState, def: FighterState, ev: SimEvent[]): void 
   def.techWindow = t.kind === 'normal' ? RULES.TECH_WINDOW : 0;
   def.x = atk.x + atk.facing * (getFighter(atk.def).pushHalf + getFighter(def.def).pushHalf);
   def.facing = -atk.facing;
+  atk.aim = 0;
+  def.aim = 0;
   ev.push({ t: 'throwStart', a: atk.idx, d: def.idx, move: key });
 }
 
@@ -1657,9 +1804,11 @@ function startCinematic(s: GameState, atk: FighterState, def: FighterState, id: 
   const cd = getFighter(atk.def).cinematics[id];
   // make room so the whole sequence happens inside the stage
   const room = Math.max(cd.startDx, cd.endDx) + m(0.6);
-  const limit = RULES.STAGE_HALF - room;
-  if (atk.facing > 0) atk.x = Math.min(atk.x, limit);
-  else atk.x = Math.max(atk.x, -limit);
+  const [lo, hi] = stageBounds(s, 0);
+  if (atk.facing > 0) atk.x = Math.min(atk.x, Math.max(lo, hi - room));
+  else atk.x = Math.max(atk.x, Math.min(hi, lo + room));
+  atk.aim = 0;
+  def.aim = 0;
   s.cine = { id, owner: atk.idx, frame: 0, sub: 0, scale: comboScale(def.combo) };
   setState(atk, 'cineAtk');
   setState(def, 'cineDef');
@@ -1696,7 +1845,8 @@ function stepCinematic(s: GameState, ev: SimEvent[]): void {
     ev.push({ t: 'cineHit', id: c.id, index: i, damage: dmg, strength: h.strength });
   });
   if (c.frame >= cd.frames) {
-    def.x = clamp(atk.x + atk.facing * cd.endDx, -RULES.STAGE_HALF + m(0.3), RULES.STAGE_HALF - m(0.3));
+    const [lo, hi] = stageBounds(s, m(0.3));
+    def.x = clamp(atk.x + atk.facing * cd.endDx, lo, hi);
     setState(def, 'knockdown', RULES.KNOCKDOWN);
     setState(atk, 'idle');
     s.cine = null;
@@ -1721,8 +1871,10 @@ function startDuel(s: GameState, ev: SimEvent[]): void {
   const [a, b] = s.fighters;
   const mid = idiv(a.x + b.x, 2);
   const side = a.x <= b.x ? 1 : -1;
-  const lim = RULES.STAGE_HALF - m(1.2);
-  const cx = clamp(mid, -lim, lim);
+  const [lo, hi] = stageBounds(s, m(1.2));
+  const cx = clamp(mid, lo, hi);
+  a.aim = 0;
+  b.aim = 0;
   for (const f of s.fighters) {
     setState(f, 'clash');
     Object.assign(f, { vx: 0, vy: 0, y: 0, push: 0, hitstop: 0, pendingFollowup: null, combo: 0, comboDamage: 0, juggle: 0 });
@@ -1791,7 +1943,8 @@ function wallSplats(s: GameState, ev: SimEvent[]): void {
     const half = getFighter(f.def).pushHalf;
     const side = f.vx > 0 ? 1 : f.vx < 0 ? -1 : 0;
     if (side === 0 || iabs(f.vx) < RULES.SPLAT_SPEED) continue;
-    const atWall = side > 0 ? f.x >= RULES.STAGE_HALF - half : f.x <= -RULES.STAGE_HALF + half;
+    const [lo, hi] = stageBounds(s, half);
+    const atWall = side > 0 ? f.x >= hi : f.x <= lo;
     if (!atWall) continue;
     f.splatUsed = true;
     if (f.state === 'ko') {

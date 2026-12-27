@@ -16,6 +16,9 @@ export type FighterStateName =
   | 'land'
   | 'dashF'
   | 'dashB'
+  /** Free roam: walking / hopping around the opponent. */
+  | 'circle'
+  | 'sidestep'
   | 'move'
   | 'blockstun'
   | 'hitstun'
@@ -98,10 +101,16 @@ export interface FighterState {
   /** Frames left in which this fighter's hits count as counter hits (punish after a perfect block). */
   pbPunish: number;
   roundsWon: number;
-  /** Jump direction chosen at jump squat end (-1, 0, 1 relative to facing). */
+  /** Jump direction chosen at jump squat end (-1, 0, 1 relative to facing); side of a running sidestep. */
   jumpDir: number;
   /** A wall splat already happened in the current combo (one per combo). */
   splatUsed: boolean;
+  /** Free roam: walking around the opponent (-1 = away from the camera, 1 = toward it), and the committed attack
+   *  direction relative to the fight axis (angle units): an attack does not follow an opponent who steps aside. */
+  side: number;
+  aim: number;
+  tapS: number;
+  tapSDir: number;
 }
 
 export interface ProjectileState {
@@ -118,6 +127,9 @@ export interface ProjectileState {
   /** Hits left (multi-hit projectiles) and frames until the next one may land. */
   hitsLeft: number;
   cool: number;
+  /** Free roam: sideways offset from the fight axis and flight direction relative to it. */
+  z: number;
+  aim: number;
 }
 
 /** finish = match point KO: the winner may perform a fatality (FERTIGMACHEN!). */
@@ -131,6 +143,8 @@ export interface MatchConfig {
   /** Training mode: infinite meter, health refills, no timer, no rounds. */
   training: boolean;
   seed: number;
+  /** Free roam (D54): the fight axis turns and travels through a square arena. */
+  roam?: boolean;
 }
 
 export interface GameState {
@@ -151,6 +165,10 @@ export interface GameState {
   slowmo: number;
   /** Sim camera center (screen-edge walls follow it). */
   camX: number;
+  /** Free roam: angle of the fight axis in the arena and the arena point at x = 0 (0 in side-view matches). */
+  ang: number;
+  ox: number;
+  oz: number;
   rng: number;
   roundWinner: number;
   matchWinner: number;
@@ -215,6 +233,10 @@ export function createFighter(idx: number, def: string, loadout: string[]): Figh
     roundsWon: 0,
     jumpDir: 0,
     splatUsed: false,
+    side: 0,
+    aim: 0,
+    tapS: 0,
+    tapSDir: 0,
   };
 }
 

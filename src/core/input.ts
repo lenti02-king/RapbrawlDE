@@ -17,6 +17,9 @@ export const IN = {
   S3: 1 << 10,
   /** Hold to charge Hype ("Aufladen"): standing still, can't block. */
   CHARGE: 1 << 11,
+  /** Free roam (D54): up/down walk around the opponent, so jumping and ducking have their own buttons. */
+  JUMP: 1 << 12,
+  DUCK: 1 << 13,
 } as const;
 
 /** Buttons whose presses are buffered (index = slot in FighterState.buf). */
@@ -26,7 +29,7 @@ export const B_HEAVY = 1;
 export const B_GRAB = 2;
 export const B_S1 = 3;
 
-export const INPUT_MASK = (1 << 11) - 1;
+export const INPUT_MASK = (1 << 14) - 1;
 
 export function describeInput(bits: number): string {
   const names: string[] = [];
