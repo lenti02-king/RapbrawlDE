@@ -25,7 +25,7 @@ STRIKES = {
     'roundhouse': ('kick-roundhouse', True, .05, .43, 1.15, 11, 4, 31),
     'roundhouseFast': ('kick-roundhouse', True, .08, .43, 1.15, 8, 3, 29),
     'roundhouseShort': ('kick-roundhouse', True, .05, .43, 1.15, 9, 3, 27),  # short legs: the side kick stays under the box
-    'backflip': ('backflip', False, .30, .72, 1.75, 7, 4, 34),
+    'spinKickHigh': ('kick-spin', True, .14, .63, 1.60, 7, 4, 34),
 }
 # name: (clip, mirror, t0, t1, game frames)
 TRACKS = {

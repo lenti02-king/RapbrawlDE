@@ -20,7 +20,7 @@ normals.jaz_5H = pick('jaz_5H', { name: 'Seitkick' });
 normals.jaz_LLL = pick('jaz_LLL', { name: 'Roundhouse' });
 normals.jaz_HL = pick('jaz_HL', { name: 'Frontkick' });
 normals.jaz_HH = pick('jaz_HH', { name: 'Uppercut' });
-normals.jaz_2LH = pick('jaz_2LH', { name: 'Sprung-Drehkick' });
+normals.jaz_2LH = pick('jaz_2LH', { name: 'Drehkick' });
 
 // the placeholder signature: Jazeek's MVP combo mechanics as a 3-bar super with a gold flash
 const goldFu: MoveDef = {

@@ -46,5 +46,6 @@ export function withCombat(set: AnimSet, moves: Record<string, Clip> = {}): Anim
 }
 export const SIDE_KICK_LEAD = clip('sideKickLead');
 export const ROUNDHOUSE_SHORT = clip('roundhouseShort');
+export const SPIN_KICK_HIGH = clip('spinKickHigh');
 export const SIDE_KICK = clip('sideKick');
 export const ROUNDHOUSE_FAST = clip('roundhouseFast');

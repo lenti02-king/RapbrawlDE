@@ -10,7 +10,7 @@ import { VOLT_ANIMS } from './anims/volt';
 import { JAZEEK_ANIMS } from './anims/jazeek';
 import { KARAT_ANIMS } from './anims/karat';
 import { BONEZ_ANIMS } from './anims/bonez';
-import { ROUNDHOUSE_FAST, ROUNDHOUSE_SHORT, SIDE_KICK, SIDE_KICK_LEAD, withCombat } from './anims/cc0';
+import { ROUNDHOUSE_FAST, ROUNDHOUSE_SHORT, SIDE_KICK, SIDE_KICK_LEAD, SPIN_KICK_HIGH, withCombat } from './anims/cc0';
 import { withReach } from './anims/reach';
 import { BON_MOVES, JAZ_MOVES, LACA_MOVES, MANU_MOVES } from './anims/roster11';
 import * as THREE from 'three';
@@ -36,7 +36,7 @@ export const ANIM_SETS: Record<string, AnimSet> = {
   // S16: Jazeek Cartoon = Jazeek's clips, fitted to its own model's reach
   jazeektoon: withReach(withCombat({ ...JAZEEK_ANIMS, id: 'jazeektoon', moves: { ...JAZEEK_ANIMS.moves, ...JAZ_MOVES } }, { jaz_5H: ROUNDHOUSE_SHORT }), 'jazeektoon'),
   // S19: 18 Karat = Jazeek's athletic set with motion-captured kicks (anims/karat.ts)
-  karat: withReach(withCombat(KARAT_ANIMS, { jaz_5H: SIDE_KICK, jaz_LLL: ROUNDHOUSE_FAST }), 'karat'),
+  karat: withReach(withCombat(KARAT_ANIMS, { jaz_5H: SIDE_KICK, jaz_LLL: ROUNDHOUSE_FAST, jaz_2LH: SPIN_KICK_HIGH }), 'karat'),
 };
 
 const DEG = Math.PI / 180;
