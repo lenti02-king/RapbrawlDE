@@ -25,6 +25,8 @@ export class SpecialFX {
   readonly group = new THREE.Group();
   readonly notes = new SpritePool(noteTexture(), 40, THREE.AdditiveBlending);
   readonly hearts = new HeartPool(24);
+  /** Photographed arenas (D55): no hearts on ordinary hits. */
+  quiet = false;
   /** Soft smoke puffs (Blunt für dich: wisps from the tip, the exhale, the cloud around the victim). */
   readonly smoke = new SpritePool(smokeTexture(), 70);
   /** Sound hook (set by installCinematics): frame-exact sounds inside moves. */
@@ -121,7 +123,7 @@ export class SpecialFX {
       } else if (e.t === 'meterGain' && baseOf(s.fighters[e.p].def) === 'bonez') {
         const f = s.fighters[e.p];
         this.vfx.sparks(f.x / U + f.facing * 0.12, 1.72, 18, new THREE.Color(0xffd65a), 4, f.facing, 2);
-      } else if (e.t === 'hit' && !e.projectile && baseOf(s.fighters[e.a].def) === 'jazeek' && e.strength >= 2) {
+      } else if (e.t === 'hit' && !e.projectile && baseOf(s.fighters[e.a].def) === 'jazeek' && e.strength >= 2 && !this.quiet) {
         this.heartBurst(e.x / U, e.y / U, 2);
       }
     }

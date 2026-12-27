@@ -47,7 +47,7 @@ const moves: MoveDef[] = [
     extra: { crouching: true, chains: LIGHT_CHAINS, targets: { heavy: { move: N.L2H } }, specialCancel: true, hurt: [{ start: 5, end: 12, boxes: [box(0.2, 0.72, 0.0, 0.3)] }] },
   }),
   simpleMove(N.H5, 'normal', {
-    name: 'Rückhand',
+    name: 'Seitkick',
     startup: 9,
     active: 3,
     recovery: 16,
@@ -104,11 +104,11 @@ const moves: MoveDef[] = [
   }),
   // L·L·H: hop forward into a flying knee to the head (athletic finisher, sends the opponent flying)
   simpleMove(N.LLH, 'normal', {
-    name: 'Fliegendes Knie',
+    name: 'High Kick',
     startup: 11,
     active: 4,
     recovery: 17,
-    hit: { damage: 66, strength: 3, blockstun: 15, knockdown: true, boxes: [box(0.15, 0.85, 0.95, 1.65)], reaction: 'high' },
+    hit: { damage: 66, strength: 3, blockstun: 15, knockdown: true, boxes: [box(0.15, 1.2, 0.95, 1.65)], reaction: 'high' },
     extra: {
       specialCancel: true,
       velocity: [

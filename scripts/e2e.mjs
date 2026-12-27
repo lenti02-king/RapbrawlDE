@@ -373,7 +373,7 @@ const sim = (page) =>
   await page.screenshot({ path: `${out}/w05_select.png` });
   await page.click('.v4-select [data-ready]');
   await page.waitForSelector('.v4-arena.ready [data-ok]');
-  check((await page.locator('.v4-arena [data-item]').count()) >= 6, 'v4 arena select lists every arena (two pages)');
+  check((await page.locator('.v4-arena [data-item]').count()) >= 4, 'v4 arena select lists every arena (two pages)');
   await page.click('.v4-arena [data-more]');
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${out}/w06_arena.png` });

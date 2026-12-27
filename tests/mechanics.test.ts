@@ -51,7 +51,7 @@ describe('Mic-Duell', () => {
     expect(s.fighters[1].state).toBe('juggle');
     expect(s.fighters[1].vx * s.fighters[0].facing).toBeGreaterThan(0);
     // trade again right away: no duel during the cooldown
-    run(s, 80);
+    run(s, 80 + RULES.WAKEUP - 14); // the loser is back on their feet
     place(s, 1.0);
     const evs2 = run(s, 1, IN.HEAVY, IN.HEAVY).concat(run(s, 14));
     expect(ofType(evs2, 'duelStart')).toHaveLength(0);
@@ -186,5 +186,18 @@ describe('Fatality', () => {
     const evs = run(s, RULES.KO_PHASE + 10);
     expect(ofType(evs, 'finishHim')).toHaveLength(0);
     expect(s.phase).toBe('roundOver');
+  });
+});
+
+describe('Body gap', () => {
+  it('standing fighters keep their distance, and a grab still connects at that distance', () => {
+    for (const id of ['jazeek', 'jazeektoon', 'karat', 'bonez', 'manuellsen', 'lacazette']) {
+      const s = newMatch({ fighters: [id, id] });
+      place(s, 0.3);
+      run(s, 20);
+      expect(Math.abs(s.fighters[0].x - s.fighters[1].x)).toBeGreaterThanOrEqual(RULES.BODY_GAP - 1);
+      const evs = run(s, 1, IN.GRAB).concat(run(s, 10));
+      expect(ofType(evs, 'throwStart'), id).toHaveLength(1);
+    }
   });
 });

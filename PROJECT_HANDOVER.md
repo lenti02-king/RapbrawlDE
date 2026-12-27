@@ -400,3 +400,10 @@ python3 tools/meshy/texcap.py public/assets/characters/jazeektoon.glb public/ass
 - **Noch handanimiert:** Breakdance-Sweep, Tiefer Kick, Knie, Luftkick (passende Aufnahmen trafen die Hitboxen nicht).
 - **Art Direction Def Jam [OFFEN]:** unverändert, Entscheidung beim PO.
 
+
+## 12. Session 21: Freie Bewegung, echte Orte, neue Kampfanimationen
+- **Beschlossen (PO):** Bewegung frei im Raum wie bei Def Jam, nicht mehr nur links-rechts (D54). Technik: gedrehte Kampfachse, Sim bleibt 1D.
+- **Umgesetzt:** vier Orte aus CC0-Fotos (Lagerhalle, Tiefgarage, Hintergasse, Parkdeck); Ganzkoerper-Animationen aus der CC0-Bibliothek Mesh2Motion (D55).
+- **Verworfen:** Original-Animationen aus Def Jam, auch leicht veraendert (Rechte). Fab braucht einen Epic-Login.
+- **Offen:** Low Kick, Sweep, Luftkicks, Uppercut, Salto und Wuerfe haben noch alte Clips; Leistung auf dem iPhone ungeprueft.
+- **Clips neu erzeugen:** GLBs des Repos Mesh2Motion/mesh2motion-app (static/assets/human/animations, meshopt-komprimiert) entpackt nach `.cache/m2m/<name>.glb`, dann `tools/mocap/combat.py`.

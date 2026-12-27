@@ -30,7 +30,9 @@ export const RULES = {
   JUGGLE_LIMIT: 4,
   JUGGLE_GRAVITY: 60,
   KNOCKDOWN: 34,
-  WAKEUP: 14,
+  /** Smallest distance of two standing fighters. */
+  BODY_GAP: m(0.72),
+  WAKEUP: 26,
   LAND: 3,
   AIR_RESET_LAND: 8,
   INTRO: 140,
@@ -1169,7 +1171,8 @@ function resolvePush(s: GameState): void {
   if (!solid(a) || !solid(b)) return;
   const vOverlap = a.y < b.y + db.height && b.y < a.y + da.height;
   if (!vOverlap) return;
-  const minDist = da.pushHalf + db.pushHalf;
+  // on the ground the bodies keep an arm's length: closer, guards and legs ran through each other (D55)
+  const minDist = Math.max(da.pushHalf + db.pushHalf, a.y === 0 && b.y === 0 ? RULES.BODY_GAP : 0);
   const dist = iabs(a.x - b.x);
   if (dist >= minDist) return;
   const overlap = minDist - dist;

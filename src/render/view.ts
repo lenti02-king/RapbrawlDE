@@ -146,6 +146,7 @@ export class GameView {
     this.scene.add(this.toon.group);
     this.toon.setCamera(this.director.cam);
     this.toon.impactFrames = settingOn('flashes');
+    this.toon.quiet = this.fx.quiet = !!this.arena.roam;
     this.toon.bloodOn = settingOn('blood');
     this.toon.postImpact = !!this.post.grade;
     this.scene.add(this.debugGroup);
@@ -428,7 +429,7 @@ export class GameView {
           this.director.shake([0.1, 0.18, 0.32, 0.45][e.strength] + (e.counter ? 0.15 : 0));
           this.director.kick(dir * [0.02, 0.035, 0.06, 0.08][e.strength], 0, -[0.02, 0.04, 0.08, 0.1][e.strength]);
           if (e.strength >= 2) this.director.punch(e.strength === 3 ? 2.2 : 1.2);
-          this.flash[e.d] = 1;
+          this.flash[e.d] = this.arena.roam ? 0.2 : 1;
           this.flashColor[e.d].set(e.counter ? 0xff6070 : 0xffffff);
           this.shakeT[e.d] = 1;
           const def = s.fighters[e.d];
@@ -445,9 +446,9 @@ export class GameView {
           if (e.counter || e.strength === 3) this.screenFlash = Math.max(this.screenFlash, 0.35);
           if (e.beat) {
             // Beat-Drop: golden shock ring + notes on the beat
-            this.vfx.ring(x, y, 1.6 + e.strength * 0.3, C(0xffd21f), 0.36);
-            this.vfx.ring(x, y, 0.9 + e.strength * 0.2, C(0xff7ad9), 0.26);
-            this.fx.noteBurst(x, y + 0.2, 4 + e.strength * 2, dir, 1.8);
+            this.vfx.ring(x, y, this.arena.roam ? 0.7 : 1.6 + e.strength * 0.3, C(0xffd21f), 0.36);
+            if (!this.arena.roam) this.vfx.ring(x, y, 0.9 + e.strength * 0.2, C(0xff7ad9), 0.26);
+            if (!this.arena.roam) this.fx.noteBurst(x, y + 0.2, 4 + e.strength * 2, dir, 1.8);
             this.arena.pulse(0.6);
           }
           break;

@@ -9,7 +9,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from bvh import BVH
+from glbclip import load as BVH
 from PIL import Image, ImageDraw
 out = sys.argv[1]; rows = []
 for spec in sys.argv[2:]:

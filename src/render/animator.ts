@@ -10,6 +10,7 @@ import { VOLT_ANIMS } from './anims/volt';
 import { JAZEEK_ANIMS } from './anims/jazeek';
 import { KARAT_ANIMS } from './anims/karat';
 import { BONEZ_ANIMS } from './anims/bonez';
+import { ROUNDHOUSE_FAST, ROUNDHOUSE_SHORT, SIDE_KICK, SIDE_KICK_LEAD, withCombat } from './anims/cc0';
 import { withReach } from './anims/reach';
 import { BON_MOVES, JAZ_MOVES, LACA_MOVES, MANU_MOVES } from './anims/roster11';
 import * as THREE from 'three';
@@ -28,14 +29,14 @@ export const ANIM_SETS: Record<string, AnimSet> = {
   brick: BRICK_ANIMS,
   // D43: the PO's modelle-3 fighters; strikes fitted to each model's reach (anims/reach.ts). The boxer moves like
   // Bonez, the street kid like Jazeek (same move keys)
-  jazeek: withReach({ ...JAZEEK_ANIMS, moves: { ...JAZEEK_ANIMS.moves, ...JAZ_MOVES } }, 'jazeek'),
+  jazeek: withReach(withCombat({ ...JAZEEK_ANIMS, moves: { ...JAZEEK_ANIMS.moves, ...JAZ_MOVES } }, { jaz_5H: SIDE_KICK_LEAD }), 'jazeek'),
   bonez: withReach({ ...BONEZ_ANIMS, moves: { ...BONEZ_ANIMS.moves, ...BON_MOVES } }, 'bonez'),
   manuellsen: withReach({ ...BONEZ_ANIMS, id: 'manuellsen', stance: compose(BONEZ_ANIMS.stance, MANU_GUARD), moves: { ...BONEZ_ANIMS.moves, ...MANU_MOVES } }, 'manuellsen'),
   lacazette: withReach({ ...JAZEEK_ANIMS, id: 'lacazette', moves: { ...JAZEEK_ANIMS.moves, ...LACA_MOVES } }, 'lacazette'),
   // S16: Jazeek Cartoon = Jazeek's clips, fitted to its own model's reach
-  jazeektoon: withReach({ ...JAZEEK_ANIMS, id: 'jazeektoon', moves: { ...JAZEEK_ANIMS.moves, ...JAZ_MOVES } }, 'jazeektoon'),
+  jazeektoon: withReach(withCombat({ ...JAZEEK_ANIMS, id: 'jazeektoon', moves: { ...JAZEEK_ANIMS.moves, ...JAZ_MOVES } }, { jaz_5H: ROUNDHOUSE_SHORT }), 'jazeektoon'),
   // S19: 18 Karat = Jazeek's athletic set with motion-captured kicks (anims/karat.ts)
-  karat: withReach(KARAT_ANIMS, 'karat'),
+  karat: withReach(withCombat(KARAT_ANIMS, { jaz_5H: SIDE_KICK, jaz_LLL: ROUNDHOUSE_FAST }), 'karat'),
 };
 
 const DEG = Math.PI / 180;
@@ -304,6 +305,8 @@ class PoseSpring {
 
 /** States in which a body lies or flies: no visual facing flip until it is upright again. */
 // a body on the floor (and getting up from it) keeps its facing: flipping a lying body mirrors it in depth (S13)
+/** A falling body drops away from the attacker (m): turning about the hips, its legs swept through the other's. */
+const FALL_BACK = 0.35;
 const DOWN = new Set(['knockdown', 'juggle', 'airReset', 'ko', 'wallSplat', 'wakeup']);
 /** Turn-around length in frames (facing flips): half toward the camera with the old facing, half back with the new. */
 const TURN = 12;
@@ -359,6 +362,10 @@ export class FighterAnimator {
   private init = false;
   private round = -1;
   private lastReaction: Reaction = 'high';
+  /** Second hit of a repeated move / alternating hit reactions (AnimSet.altMoves, motionAlt). */
+  private alt = false;
+  private lastMove = '';
+  private moveAge = 0;
   /** Visual (smoothed) world position in meters. */
   vx = 0;
   /** Free roam: smoothed turn of the hips into the sideways walk (degrees). */
@@ -391,6 +398,7 @@ export class FighterAnimator {
     let fade = 4;
     // a new instance of the same animation (next hit of a combo, re-block) restarts from its first frame
     let restart = false;
+    this.moveAge += dt * 60;
 
     if (this.override && this.override(s, this.idx, out)) {
       key = 'cine';
@@ -510,7 +518,13 @@ export class FighterAnimator {
           fade = 2;
           break;
         case 'move': {
-          const clip = this.set.moves[f.move!];
+          const fresh = this.key !== `move:${f.move}` || f.mf < this.lastSf;
+          if (fresh) {
+            this.alt = this.lastMove === f.move && this.moveAge < 45 ? !this.alt : false;
+            this.lastMove = f.move!;
+          }
+          this.moveAge = 0;
+          const clip = (this.alt ? this.set.altMoves?.[f.move!] : undefined) ?? this.set.moves[f.move!];
           const mv = getMove(f.def, f.move!);
           key = `move:${f.move}`;
           fade = 2;
@@ -531,7 +545,9 @@ export class FighterAnimator {
           break;
         case 'hitstun': {
           const react = f.crouching ? 'hitCrouch' : this.lastReaction === 'gut' ? 'hitGut' : this.lastReaction === 'low' ? 'hitLow' : 'hitHigh';
-          M[react].sample(f.sf + a, out);
+          if (!this.key.startsWith('hit:') || f.sf < this.lastSf) this.alt = !this.alt;
+          const second = this.alt && !f.crouching && react !== 'hitCrouch' ? this.set.motionAlt?.[react] : undefined;
+          (second ?? M[react]).sample(f.sf + a, out);
           // last frames of hitstun: ease back toward neutral so the recovery reads
           const rest = Math.max(0, f.timer - a);
           if (rest < 6) lerpPose(out, f.crouching ? P.crouch : P.stance, (1 - rest / 6) * 0.7, out);
@@ -548,21 +564,32 @@ export class FighterAnimator {
         case 'airReset':
         case 'ko': {
           if (f.state === 'ko' && f.y === 0) {
-            out.set(P.lying);
+            if (this.set.fall) this.set.wakeup.sample(0, out);
+            else out.set(P.lying);
+            out[R_X] -= FALL_BACK;
             key = 'lying';
             fade = 6;
+          } else if (this.set.fall) {
+            this.set.fall.sample(f.sf + a, out);
+            out[R_Y] -= 0.3 * Math.min(1, f.sf / 26);
+            out[R_X] -= FALL_BACK * Math.min(1, f.sf / 10);
+            key = 'tumble';
+            fade = 2;
           } else {
             const t = Math.min(1, f.sf / 26);
             lerpPose(P.juggle, P.lying, t * 0.6, out);
             out[R_ROT] = 25 + 65 * t;
             out[R_Y] = -0.3 * t;
+            out[R_X] -= FALL_BACK * Math.min(1, f.sf / 10);
             key = 'tumble';
             fade = 2;
           }
           break;
         }
         case 'knockdown':
-          out.set(P.lying);
+          if (this.set.fall) this.set.wakeup.sample(0, out);
+          else out.set(P.lying);
+          out[R_X] -= FALL_BACK;
           // hitting the floor: a quick squash bounce
           out[S_SQ] = Math.max(0, 0.18 - f.sf * 0.03);
           key = 'lying';
@@ -570,6 +597,7 @@ export class FighterAnimator {
           break;
         case 'wakeup':
           this.set.wakeup.sample(RULES.WAKEUP - f.timer + a, out);
+          out[R_X] -= FALL_BACK * Math.max(0, 1 - (RULES.WAKEUP - f.timer + a) / RULES.WAKEUP);
           fade = 2;
           break;
         case 'throwing': {

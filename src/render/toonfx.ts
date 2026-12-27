@@ -409,8 +409,12 @@ export class ToonFX {
   }
 
   // ---------------------------------------------------------------- spawners
+  /** Photographed arenas (D55): no comic stars, thin pale smears. */
+  quiet = false;
+
   /** Comic impact star. size in metres (diameter of the spikes). */
   impact(x: number, y: number, size: number, fill: THREE.Color, opts: { spikes?: number; jag?: number; life?: number; core?: THREE.Color } = {}): void {
+    if (this.quiet) return;
     const s = this.stars.find((q) => q.life <= 0) ?? this.stars.reduce((a, b) => (a.t / a.life > b.t / b.life ? a : b));
     s.t = 0;
     s.life = opts.life ?? 0.2;
@@ -577,6 +581,7 @@ export class ToonFX {
    * that limb's recent path (the wind-up). frames = how long it keeps recording.
    */
   smear(i: number, hx: number, hy: number, color: THREE.Color, width: number, frames: number): void {
+    if (this.quiet) return;
     const h = this.history[i];
     let best = -1;
     let bd = Infinity;

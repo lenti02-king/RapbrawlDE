@@ -23,7 +23,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from bvh import BVH  # noqa: E402
+from glbclip import load as BVH  # noqa: E402
 
 # reference joint -> (BVH joint, BVH segment child or None for the end site, reference rest direction)
 MAP = {
@@ -97,7 +97,9 @@ def solve(path, t0, t1, pivot=0.76, mirror=False, drift=False, fwd=None):
     chest = P[:, ix['Spine1']]
     hands = 0.5 * (P[:, ix['LeftHand']] + P[:, ix['RightHand']])
     g = (hands - chest)[:, [0, 2]].mean(0)
-    if fwd == 'hips0':
+    if fwd == 'z':
+        g = np.array([0.0, 1.0])  # animated clips that face +Z (glbclip.py)
+    elif fwd == 'hips0':
         # S20 flips: x = where the pelvis faces at the window's start (the arms swing overhead and behind in a
         # backflip, so the guard average points backwards)
         l = (P[:5, ix['LeftUpLeg']] - P[:5, ix['RightUpLeg']]).mean(0)

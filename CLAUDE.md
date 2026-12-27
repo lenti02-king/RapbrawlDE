@@ -63,6 +63,9 @@ CLEAN=1 python3 tools/meshy/grid.py model.glb out front 6000 x0,z0,x1,z1   # pla
 .cache/py311/bin/python tools/mocap/kicks.py clip.bvh   # kicks/knees in a CMU clip (times for strike.py)
 .cache/py311/bin/python tools/mocap/strike.py clip.bvh R t0 tpeak tend startup active total out.ts NAME --limb leg --fwd-peak --settle   # a captured kick onto a move (S19)
 .cache/py311/bin/python tools/mocap/strike.py ... --face-hips --x-scale 0.5   # flips (frame from the pelvis) / shorter step-in (S20, D53)
+.cache/py311/bin/python tools/mocap/combat.py   # S21: whole-body CC0 clips (.cache/m2m/*.glb, Mesh2Motion) -> src/render/anims/cc0/clips.ts (D55)
+node scripts/roamshot.mjs artifacts/roam/x halle,parkhaus,altstadt,deck "0,90,180" high   # S21: free-roam arena shots with the fight axis turned (D54)
+python3 tools/arena/photo.py <src dir> <out> | realprops.py <download dir> | crowd.py   # S21: CC0 photo places, props, spectators -> public/assets/arena/real
 .cache/py311/bin/python tools/mocap/sticks.py out.png clip.bvh:t0:tpeak:t1:RF[:label] ...   # stick-figure strips of BVH takes (pick strikes)
 .cache/mpvenv/bin/python tools/meshy/facemarks.py fm.json photo.png render.png   # MediaPipe landmarks + proportions (venv: pip install mediapipe), D50
 python3 tools/meshy/facewarp.py fm.json render photo1,photo2 warp.json && python3 tools/meshy/facefit.py fm.json render photo1,photo2   # face warp toward the photos / score
@@ -126,7 +129,7 @@ Quality tiers: `?q=low|medium|high` (phones default medium, desktop high). Phone
 Fighter models (D43, D49, D51): `public/assets/characters/<id>.glb` = the PO's modelle-3 models (Bonez, Manuellsen, Lacazette), the modelle-4 Jazeek (stylized) and, since S18, the modelle-5 Jazeek Cartoon (`jazeektoon`, a look variant via `FighterDef.base` / `baseOf()`), all rebuilt by `tools/meshy/merge4.py`; `<id>.m.glb` = phones MITTEL/NIEDRIG, `<id>.h.glb` = phones HOCH (texcap.py), cel look
 (`render/cel.ts`: MeshToonMaterial + ink outline for Bonez/Manuellsen/Lacazette; the Jazeek pair renders PBR since S17 - `lookFor(id)`, `CHAR_NEUTRAL`/`CHAR_GRADE`, `?look=toon|pbr`), reach fit per move (`render/anims/reach.ts`). Jazeek's idle/walk/jab use motion capture (D50, `src/render/anims/mocap/`). Older notes: the PO's textured Meshy models used 1:1 (reduced copy + skin, D28;
 sources not in git, see `public/assets/characters/README.md`; landmarks in `tools/meshy/<id>_cr.py`). Older pipelines: `tools/meshy/build.py`, `tools/cartoon`, `tools/characters`.
-Default arena: podcast studio (`src/render/arenas/podcast.ts`, baked by `tools/arena/podcast.py`, D29); `?arena=festival|bahnhof` = the PO's paintings as backdrop + 3D floor + instanced crowd (`arenas/painted.ts`, `crowd.ts`, D40); `?arena=courtyard|club|toon` for the old ones.
+Arenas since S21 (D54): halle (default), parkhaus, altstadt, deck (`render/arenas/real.ts`, CC0 photos, free roam). Before that: podcast studio (`src/render/arenas/podcast.ts`, baked by `tools/arena/podcast.py`, D29); `?arena=festival|bahnhof` = the PO's paintings as backdrop + 3D floor + instanced crowd (`arenas/painted.ts`, `crowd.ts`, D40); `?arena=courtyard|club|toon` for the old ones.
 Props (D40): the PO's Meshy props in `public/assets/props/` (`render/propModels.ts`, procedural fallback); hand-held ones via `render/handProps.ts` (grips per prop).
 Any Mixamo-named humanoid GLB can replace them — see `docs/ASSETS.md`. Debug stepping for captures: `__rb.debugHold = true; __rb.debugAdvance(n)`.
 Lab portrait framing: `/?lab=poses&a=bonez&frame=face|bust|body|hand&hide=other` (window.__lab for debugging).

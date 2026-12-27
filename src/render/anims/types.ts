@@ -30,8 +30,14 @@ export interface AnimSet {
   /** Played during a super-flash freeze caused by this fighter (frame = frames since freeze start). */
   superFlash: Clip;
   wakeup: Clip;
+  /** Knocked off the feet (26 frames, root rotation included); the body then lies in the wakeup clip's first pose. */
+  fall?: Clip;
   /** Move clips sampled by move frame (mf). */
   moves: Record<string, Clip>;
+  /** Second version of a move, played when it follows itself (jab, then cross). */
+  altMoves?: Record<string, Clip>;
+  /** Second version of the hit reactions, alternating with the first. */
+  motionAlt?: Partial<Record<'hitHigh' | 'hitGut' | 'hitLow', Clip>>;
   /** Throw clips (by throw anim key) for the thrower and the victim, sampled by throw frame. */
   throwAtk: Record<string, Clip>;
   throwDef: Record<string, Clip>;

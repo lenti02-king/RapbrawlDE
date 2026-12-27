@@ -698,3 +698,29 @@ photos; asked which way the model should come, the PO chose: first the pose imag
   key next to the previous one (`alignEuler`). `tools/mocap/sticks.py` draws stick-figure strips to pick takes.
 - Reach fitted for both Jazeek variants (all five ok); chains checked in context (L·L·L, H·H, H·L, 2L·H filmstrips:
   combos connect, launchers launch, the fighter lands back in the guard).
+
+## D54 — Free movement around the opponent and four all-round places (S21, 2026-12-27)
+PO: try walking around freely "wie bei Def Jam Fight for NY" instead of left-right, and replace the maps and the
+self-built assets with free downloads.
+- **Movement**: the combat sim stays 1D along the fight axis (frame data, hitboxes, rollback unchanged); the axis itself
+  turns and shifts in the arena (`ang`, `ox`, `oz`, integers, deterministic). W/S circle, double tap = sidestep, E jump,
+  Q duck, yellow arrow buttons on touch. Default on; EINSTELLUNGEN -> BEWEGUNG (FREI / SEITLICH).
+- **Places** (`render/arenas/real.ts`): Lagerhalle, Tiefgarage, Hintergasse, Parkdeck = Poly Haven HDRI photos (CC0)
+  projected onto a floor and wall polygon, CC0 props, instanced MakeHuman spectators. The old arenas remain only via
+  `?arena=`. Sources: `public/assets/arena/real/CREDITS.md`.
+- **Not used**: Fab (needs an Epic login, no automated download); the three Def Jam links (texture modding of the
+  original game; animations ripped from it). Ripped material stays out, also slightly altered: a derivative of the
+  original remains one.
+
+## D55 — Whole-body CC0 combat animation, body gap, quieter effects (S21, 2026-12-27)
+PO: the fighting moves were "Schrott", bodies overlap, motion "wie Strichmaennchen".
+- **Causes** (film strips): strikes were layered on an authored stance and froze stretched out; the second light repeated
+  the same jab; one hit reaction for everything; bodies 0.48 m apart; comic stars, hearts and white bodies.
+- **Clips**: `tools/mocap/combat.py` converts whole-body clips of the CC0 Mesh2Motion library (via `glbclip.py`) onto the
+  moves' frame data -> `anims/cc0/clips.ts`; `withCombat()` puts them on Jazeek, Jazeek Cartoon and 18 Karat: jab, cross
+  (jab after jab, `altMoves`), side kick, spin kick / roundhouse, front kick, high kick, alternating head and body
+  reactions (`motionAlt`), fall, get-up, guard idle. Low kick, sweep, air kicks, uppercut, flip and throws keep their
+  older clips (nothing fitting in the library).
+- **Sim**: `BODY_GAP` 0.72 m between standing fighters (0.82 put every grab out of reach: 0 throws in bot matches); `WAKEUP` 14 -> 26 frames (a real get-up); the L-L-H box reaches
+  1.2 m (high kick). These apply to every fighter.
+- **Effects**: in the photographed places no comic stars, smears or hearts on ordinary hits, body flash at 20 %.
